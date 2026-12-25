@@ -42,11 +42,13 @@
 /* ---------- Hobbies ---------- */
 .hob { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
 .hob h2, .wat h2 { font-size: 20px; line-height: 28px; }
-.hob-head { display: flex; align-items: center; min-height: 32px; gap: 10px; white-space: nowrap; }
+.hob-head { display: flex; align-items: flex-start; min-height: 32px; gap: 10px; white-space: nowrap; }
 .hob-head .panel-open { margin-inline-start: 0; }
-.hob-count { margin-top: 5px; }
+.hob-title h2 { width: fit-content; border-bottom: 1.5px solid var(--muted); }
+.hob-also { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 16px; }
+.hob-count { margin-top: 7px; }
 /* A thread with one bead per hobby. Beads shrink before they overflow. */
-.hob-line { position: relative; flex: 0 1 auto; min-width: 0; margin-inline-start: auto; display: flex; align-items: center; gap: min(10px, 20cqw / var(--count)); padding: 0 10px; overflow-x: clip; }
+.hob-line { position: relative; height: 32px; flex: 0 1 auto; min-width: 0; margin-inline-start: auto; display: flex; align-items: center; gap: min(10px, 20cqw / var(--count)); padding: 0 10px; overflow-x: clip; }
 .hob-line:empty { visibility: hidden; }
 .hob-line::before { content: ''; position: absolute; inset: calc(50% - 0.75px) 0 auto; height: 1.5px; border-radius: 1px; background: var(--edge); }
 .hob-line i {
@@ -59,7 +61,7 @@
 
 /* Padding leaves room for focus rings inside the scroller. */
 .hob-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 4px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
-.hob-murky:not([hidden]) ~ .hob-scroll { --above: 112px; }
+.hob-murky:not([hidden]) ~ .hob-scroll { --above: 128px; }
 .hob-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px; }
 .hob-card { max-width: 170px; }
 .tint-0 { --tint: #f2a5bb; }
@@ -70,7 +72,7 @@
 .tint-5 { --tint: #f0917d; }
 .hob-row { position: relative; height: 100%; }
 .hob-toggle {
-  position: relative; width: 100%; height: 100%; min-height: clamp(84px, 100cqh - var(--above, 82px), 178px); overflow: hidden;
+  position: relative; width: 100%; height: 100%; min-height: clamp(84px, 100cqh - var(--above, 98px), 178px); overflow: hidden;
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 10px 9px;
   border: 1px solid var(--edge); border-radius: 13px; text-align: center;
   background: linear-gradient(170deg, var(--raised), color-mix(in srgb, var(--raised) 45%, var(--surface)));
@@ -138,7 +140,8 @@
   border: 1px solid var(--edge); background: var(--ground);
 }
 .hob input::placeholder { color: var(--muted); opacity: 1; }
-.hob-add label { display: block; margin-bottom: 10px; font-weight: 600; }
+.hob-add label { display: block; margin-bottom: 4px; font-weight: 600; }
+.hob-add-hint { margin-bottom: 10px; color: var(--muted); font-size: 13px; }
 .hob-add-row { display: flex; gap: 8px; }
 .hob-add input { flex: 1; }
 .hob-add .home-btn { min-height: 36px; background: var(--text); color: var(--ground); font-weight: 600; }
@@ -158,10 +161,11 @@
   .hob { padding: 8px 10px; gap: 6px; }
   .hob h2, .wat h2 { font-size: 16px; line-height: 28px; }
   .hob-head { min-height: 28px; padding: 0; }
-  .hob-edit, .hob-empty-more, .hob-murky { display: none; }
+  .hob-also, .hob-edit, .hob-empty-more, .hob-murky { display: none; }
   /* The circles say it here. */
   .hob-count { position: absolute; clip-path: inset(50%); }
-  .hob-line { padding: 0 6px; }
+  .hob-title h2 { border: 0; }
+  .hob-line { height: 28px; padding: 0 6px; }
   .hob-line i { width: 7px; }
   .hob-list { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
   .hob-toggle { min-height: 84px; padding: 7px 5px 6px; font-size: 12.5px; border-radius: 11px; }

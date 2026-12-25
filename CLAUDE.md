@@ -14,7 +14,8 @@ A Tauri 2 desktop app: TypeScript in `src`, Rust in `src-tauri`. See `README.md`
 ## Checks
 
 - Run `npm run typecheck`, `npm test`, and `cargo test --locked` in `src-tauri`.
-- Those only cover the system they run on. `.github/workflows/build.yml` builds, tests and opens the app on Linux and macOS after a push. Until it has passed, say that a change is untested there.
+- Those only cover the system they run on. `.github/workflows/build.yml` builds, tests and opens the app on Linux and macOS after a push to any branch.
+- Working on Windows is not finished. Before reporting any change as done, test it on Linux and macOS too: wait for that build to pass, and look at its screenshots of the app on both. If a change can't be tested there, say so plainly instead of calling it done.
 
 ## Releases
 

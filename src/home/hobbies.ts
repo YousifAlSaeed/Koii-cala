@@ -38,17 +38,20 @@ export const mountHobbies: Mount = (root) => {
   root.innerHTML = `
     <div class="hob">
       <header class="hob-head">
-        <h2>Hobbies</h2>
+        <div class="hob-title">
+          <h2>Hobbies</h2>
+          <p class="hob-also">or anything you're consistent on</p>
+        </div>
         <span class="hob-count"></span>
         <span class="hob-line" aria-hidden="true"></span>
-        <button type="button" class="panel-icon panel-open" popovertarget="hob-add" title="Add a hobby" aria-label="Add a hobby">${PLUS}</button>
+        <button type="button" class="panel-icon panel-open" popovertarget="hob-add" title="Add a hobby or habit" aria-label="Add a hobby or habit">${PLUS}</button>
       </header>
       <p class="hob-murky" hidden>The pond is getting murky. A few steady days will clear it.</p>
       <div class="hob-scroll">
         <div class="hob-empty">
-          <p>What do you enjoy doing?</p>
-          <p class="hob-empty-more">Add a hobby and click it on the days you do it. That earns XP, and XP brings new life to your pond.</p>
-          <button type="button" class="home-btn" popovertarget="hob-add">Add a hobby</button>
+          <p>What do you want to stay consistent with?</p>
+          <p class="hob-empty-more">Add a hobby, or part of your daily routine like brushing your teeth. Click it on the days you do it. That earns XP, and XP brings new life to your pond.</p>
+          <button type="button" class="home-btn" popovertarget="hob-add">Add a hobby or habit</button>
         </div>
         <ul class="hob-list" aria-label="Your hobbies"></ul>
       </div>
@@ -56,10 +59,11 @@ export const mountHobbies: Mount = (root) => {
         <span role="status" dir="auto"></span>
         <button type="button" class="home-btn">Undo</button>
       </div>
-      <form class="hob-add panel-popup" id="hob-add" popover role="dialog" aria-label="Add a hobby">
-        <label for="hob-new">What hobby do you want to add?</label>
+      <form class="hob-add panel-popup" id="hob-add" popover role="dialog" aria-label="Add a hobby or habit">
+        <label for="hob-new">What do you want to add?</label>
+        <p class="hob-add-hint">A hobby, or anything you do every day. For a routine, you can put the time in the name.</p>
         <div class="hob-add-row">
-          <input id="hob-new" type="text" maxlength="60" dir="auto" autocomplete="off" autofocus placeholder="For example, drawing" />
+          <input id="hob-new" type="text" maxlength="60" dir="auto" autocomplete="off" autofocus placeholder="Brush teeth, 8 AM" />
           <button class="home-btn">Add</button>
         </div>
         <p class="hob-add-error" role="status"></p>

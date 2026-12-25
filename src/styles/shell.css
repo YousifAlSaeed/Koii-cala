@@ -24,9 +24,9 @@ nav [data-act='updates'] { margin-top: auto; }
 main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; overflow: hidden; }
 .panel { position: relative; min-width: 0; min-height: 0; border-radius: var(--radius); background: var(--surface); overflow: hidden; container-type: size; }
 
-/* Pond across the top. Under it hobbies and the library, the same size, with water beside them. */
+/* Pond across the top. Under it hobbies and the library, the same size. Beside them water, with free space under it for another widget. */
 .home {
-  position: relative; height: 100%; display: grid; gap: var(--gap);
+  position: relative; height: 100%; container-type: size; display: grid; gap: var(--gap);
   grid-template: minmax(0, 1fr) minmax(0, 0.97fr) minmax(0, 0.97fr) / minmax(0, 1.7fr) minmax(0, 1fr);
   grid-template-areas: 'pond pond' 'hobbies water' 'library water';
 }
@@ -37,7 +37,8 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
 .pond-panel { grid-area: pond; }
 .hobbies-panel { grid-area: hobbies; }
 .library-panel { grid-area: library; }
-.water-panel { grid-area: water; }
+/* Half the page, as before the library: about a square. It does not stretch down beside the library. */
+.water-panel { grid-area: water; height: calc(50cqh - var(--gap) / 2); }
 
 .compact #app { grid-template: 30px minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
 .compact nav, .compact .titlebar-name, .compact [data-act='max'], .compact [data-act='min'] { display: none; }
@@ -46,5 +47,6 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
 .compact .library-panel, .compact .lib-page { display: none; }
 .compact main { padding: 0 8px 8px; }
 .compact .home { gap: 8px; grid-template: minmax(0, 1fr) minmax(0, 1.1fr) / minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: 'pond pond' 'hobbies water'; }
+.compact .water-panel { height: auto; }
 
 .load-error { margin: 30vh auto 0; max-width: 42ch; text-align: center; }
