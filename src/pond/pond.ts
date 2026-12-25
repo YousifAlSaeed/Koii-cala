@@ -72,7 +72,8 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
 
   /** Every pad is a real button over the drawing. Clicks bubble as 'padclick', ready for a later feature. */
   function placeButtons() {
-    if (!renderer) return;
+    // On Linux the page starts in a hidden window with no size, so there are no pads until the first fit().
+    if (!renderer || !garden.pads.length) return;
     while (padLayer.children.length > garden.padCount) padLayer.lastChild!.remove();
     while (padLayer.children.length < garden.padCount) {
       const button = document.createElement('button');
