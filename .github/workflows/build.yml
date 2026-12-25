@@ -1,0 +1,100 @@
+# Makes the Linux and macOS versions after every push. `npm run release` downloads, signs and publishes them.
+# The signing key never comes here, so these files are unsigned.
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  linux:
+    # The oldest system here, because a build only runs on Linux versions as new as the one that made it.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential file libayatana-appindicator3-dev librsvg2-dev libwebkit2gtk-4.1-dev \
+            patchelf dbus-x11 imagemagick openbox xvfb
+      - run: npm ci
+      - run: npm test
+      - run: npm run tauri build
+      - run: cargo test --locked
+        working-directory: src-tauri
+      - name: Collect the files
+        run: |
+          mkdir out shots
+          cp src-tauri/target/release/bundle/appimage/*.AppImage out/Koi-Calendar.AppImage
+          cp src-tauri/target/release/bundle/deb/*.deb out/Koi-Calendar.deb
+      - name: Open the app
+        env: { APPIMAGE_EXTRACT_AND_RUN: 1 }
+        run: |
+          sudo apt-get install -y ./out/Koi-Calendar.deb
+          cat > open.sh <<'SH'
+          openbox &
+          sleep 2
+          "$1" > "shots/$2.log" 2>&1 &
+          sleep 25
+          import -window root "shots/$2.png"
+          pgrep -x koi-calendar
+          SH
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -e open.sh koi-calendar deb
+          pkill koi-calendar || true
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -e open.sh ./out/Koi-Calendar.AppImage appimage
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshots-linux, path: shots }
+      - uses: actions/upload-artifact@v7
+        with: { name: release-linux, path: out, if-no-files-found: error }
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: npm test
+      # One app for both Apple silicon and Intel.
+      - run: npm run tauri build -- --target universal-apple-darwin
+      - run: cargo test --locked
+        working-directory: src-tauri
+      - name: Collect the files
+        env: { COPYFILE_DISABLE: 1 }
+        run: |
+          mkdir out shots
+          bundle=src-tauri/target/universal-apple-darwin/release/bundle
+          codesign --verify --deep --strict "$bundle/macos/Koi Calendar.app"
+          lipo -archs "$bundle/macos/Koi Calendar.app/Contents/MacOS/koi-calendar"
+          cp "$bundle"/dmg/*.dmg out/Koi-Calendar.dmg
+          tar -czf out/Koi-Calendar-Mac.app.tar.gz -C "$bundle/macos" 'Koi Calendar.app'
+      - name: Open the app
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/koi out/Koi-Calendar.dmg
+          cp -R '/tmp/koi/Koi Calendar.app' /Applications/
+          open '/Applications/Koi Calendar.app'
+          sleep 25
+          screencapture -x shots/mac.png || true
+          pgrep -x koi-calendar
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshots-macos, path: shots }
+      - uses: actions/upload-artifact@v7
+        with: { name: release-macos, path: out, if-no-files-found: error }

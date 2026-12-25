@@ -1,5 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "macos")]
+mod mac_menu;
+#[cfg(windows)]
+mod portable;
 mod storage;
 mod tray;
 mod updates;
@@ -15,8 +19,32 @@ fn quit(app: AppHandle) {
     app.exit(0);
 }
 
+/// Must run before the first window exists.
+#[cfg(target_os = "linux")]
+fn prepare_display() {
+    let set = |key: &str, value: &str| {
+        if std::env::var_os(key).is_none() {
+            std::env::set_var(key, value);
+        }
+    };
+    // Wayland does not let an app place its own window or keep it above or below others, so go through X11.
+    if std::env::var_os("DISPLAY").is_some() {
+        set("GDK_BACKEND", "x11");
+    }
+    // WebKit often shows an empty window with NVIDIA's own driver otherwise.
+    if std::path::Path::new("/proc/driver/nvidia/version").exists() {
+        set("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+}
+
 fn main() {
-    tauri::Builder::default()
+    #[cfg(target_os = "linux")]
+    prepare_display();
+
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(mac_menu::build);
+    builder
         // Must be registered first so a second launch stops before doing anything else.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             window::show(app)
@@ -39,12 +67,20 @@ fn main() {
             quit
         ])
         .setup(|app| {
-            updates::clean_up();
+            #[cfg(windows)]
+            portable::clean_up();
             window::setup(app.handle())?;
             tray::setup(app.handle())?;
             Ok(())
         })
         .on_window_event(window::on_event)
-        .run(tauri::generate_context!())
-        .expect("Koi Calendar could not start");
+        .build(tauri::generate_context!())
+        .expect("Koi Calendar could not start")
+        .run(|_app, _event| {
+            // A click on the Dock icon brings a hidden window back.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                window::show(_app);
+            }
+        });
 }

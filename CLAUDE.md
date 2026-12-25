@@ -1,0 +1,23 @@
+# Koi Calendar
+
+A Tauri 2 desktop app: TypeScript in `src`, Rust in `src-tauri`. See `README.md` for the folders and how to build.
+
+## Every change must work on Windows, Linux and macOS
+
+- Avoid anything that exists on one system only. Where it can't be avoided, put it behind `#[cfg(windows)]`, `#[cfg(target_os = "linux")]` or `#[cfg(target_os = "macos")]`, and give the other systems a working alternative.
+- Get folders from Tauri's path API, never from a fixed path or `%APPDATA%`.
+- The page runs in Edge WebView2 on Windows and in WebKit on Linux and macOS. Use only web features that Chrome 120 and Safari 17 both have.
+- Words that differ between systems, such as "Start with Windows" or "taskbar", go in `WORDS` in `src/settings/settings.ts`, or use `os` from `src/core/platform.ts`.
+- Shortcuts use Ctrl on Windows and Linux, and Command on macOS (`e.ctrlKey || e.metaKey`).
+- Linux tray icons send no click events, and some desktops show no tray at all. Never make the tray the only way to do something.
+
+## Checks
+
+- Run `npm run typecheck`, `npm test`, and `cargo test --locked` in `src-tauri`.
+- Those only cover the system they run on. `.github/workflows/build.yml` builds, tests and opens the app on Linux and macOS after a push. Until it has passed, say that a change is untested there.
+
+## Releases
+
+- `npm run release` publishes Windows only. `npm run release -- --all` publishes all three.
+- Linux and macOS have not been released yet. Do not use `--all` until the user says it is time.
+- After the first `--all` release, every release needs `--all`, or the update check fails on Linux and macOS.

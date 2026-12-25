@@ -58,9 +58,12 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Window choices go to the page, whose settings decide; it answers with apply_window.
+/// Also gets the clicks from the Mac menu bar.
 fn on_menu(app: &AppHandle, id: &str) {
     match id {
         "open" => window::show(app),
+        "minimize" => window::minimize_window(app.clone()),
+        "close" => window::hide_window(app.clone()),
         "quit" => {
             let _ = app.emit("tray", json!({ "quit": true }));
             // If the page cannot answer, quit anyway.
@@ -70,7 +73,7 @@ fn on_menu(app: &AppHandle, id: &str) {
                 app.exit(0);
             });
         }
-        _ => {
+        "normal" | "pinned" | "top" | "widget" => {
             window::show(app);
             let change = match id {
                 "widget" => json!({ "compact": !window::mode(app).is_some_and(|m| m.compact) }),
@@ -80,6 +83,7 @@ fn on_menu(app: &AppHandle, id: &str) {
             // Windows ticks the clicked item by itself; show the real state until the page answers.
             sync(app);
         }
+        _ => {}
     }
 }
 

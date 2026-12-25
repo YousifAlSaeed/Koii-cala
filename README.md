@@ -29,7 +29,7 @@ Your data is in `%APPDATA%\com.yousifalsaeed.koicalendar`, with a backup of the 
 
 ## Build it
 
-You need [Node.js](https://nodejs.org) 20 or newer, [Rust](https://rustup.rs) and the Microsoft C++ Build Tools.
+You need [Node.js](https://nodejs.org) 20 or newer, [Rust](https://rustup.rs) and [what Tauri needs on your system](https://v2.tauri.app/start/prerequisites/).
 
 ```powershell
 npm install
@@ -37,7 +37,7 @@ npm run tauri dev     # run while developing
 npm run tauri build   # make the installer
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis`.
+The result is written to `src-tauri/target/release/bundle`. Each system can only make its own version. GitHub makes the Linux and macOS ones after every push, and opens each once to take a screenshot: see the **Actions** tab.
 
 `npm run dev` opens just the interface in a browser. Add `?hour=21.5` to the address to see the pond at another time of day.
 
@@ -52,6 +52,8 @@ The installer is written to `src-tauri/target/release/bundle/nsis`.
 
 That builds the installer and the zip, signs them and puts them on GitHub. Everyone who presses **Check for updates** then gets the new version. Pushing code alone does not reach users.
 
+`npm run release -- --all` also publishes the macOS and Linux versions, which GitHub makes from the same commit.
+
 Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing key in `%USERPROFILE%\.tauri\koi-calendar.key`. Keep a backup of that key and never share it: the app only accepts updates signed with it, so if it is lost, everyone has to download the app again.
 
 ## Where things are
@@ -61,9 +63,10 @@ Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing
 | `src/pond` | Water, koi, plants and daylight |
 | `src/home` | Hobbies and water panels |
 | `src/calendar`, `src/settings` | The other two screens |
-| `src/core` | Saved data, XP rules, reminders and the link to Windows |
+| `src/core` | Saved data, XP rules, reminders and the link to the desktop |
 | `src/updates` | What's new and the update window |
-| `src-tauri` | The Windows app: window modes, tray, updates and the save file |
+| `src-tauri` | The desktop app: window modes, tray, updates and the save file |
+| `.github/workflows/build.yml` | Makes the Linux and macOS versions |
 | `scripts/release.mjs` | Puts a new version on GitHub |
 
 Pond lighting is decided in `src/pond/daylight.ts`, which is where customizable lighting can plug in later. XP and pond growth are in `src/core/progression.ts`.

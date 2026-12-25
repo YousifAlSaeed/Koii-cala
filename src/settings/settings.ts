@@ -2,10 +2,38 @@ import './tray';
 import { version } from '../../package.json';
 import { formatTime } from '../calendar/format';
 import { today } from '../core/dates';
-import { platform } from '../core/platform';
+import { os, platform } from '../core/platform';
 import { clampCups, cupMl, getState, liters, subscribe, update, updateSettings } from '../core/store';
 import { MAX_CUPS, MIN_CUPS, type Mount, type PondQuality, type Settings, type WindowLayer } from '../core/types';
 import { openUpdates } from '../updates/updates';
+
+/** What each system calls things. */
+const WORDS = {
+  windows: {
+    pinned: 'Stays behind your other windows, with no taskbar button. Open it from the tray icon.',
+    autostart: 'Start with Windows',
+    autostartOn: "Windows didn't accept this. In Task Manager, open Startup apps and check that Koi Calendar is not disabled.",
+    autostartOff: "Windows didn't accept this. You can switch Koi Calendar off in Task Manager, under Startup apps.",
+    notifyCheck: 'check that Windows notifications are on and Focus assist is off.',
+    notifyFailed: 'Check Notifications in Windows Settings.',
+  },
+  mac: {
+    pinned: 'Stays behind your other windows. Open it from the Dock or the menu bar.',
+    autostart: 'Open at login',
+    autostartOn: "Your Mac didn't accept this. In System Settings, open General, then Login Items, and check that Koi Calendar is allowed.",
+    autostartOff: "Your Mac didn't accept this. You can switch Koi Calendar off in System Settings, under General, then Login Items.",
+    notifyCheck: 'open Notifications in System Settings, allow Koi Calendar, and check that Focus is off.',
+    notifyFailed: 'Check Notifications in System Settings.',
+  },
+  linux: {
+    pinned: 'Stays behind your other windows, with no taskbar button. Open it from the tray icon, or by starting the app again.',
+    autostart: 'Start when you sign in',
+    autostartOn: "Your system didn't accept this. Check the startup apps in your desktop's settings.",
+    autostartOff: "Your system didn't accept this. You can switch Koi Calendar off in your desktop's startup apps.",
+    notifyCheck: "check that notifications are on in your desktop's settings and Do Not Disturb is off.",
+    notifyFailed: "Check the notifications in your desktop's settings.",
+  },
+}[os];
 
 const row = (id: string, label: string, hint: string, control: string) => `
   <div class="set-row">
@@ -38,11 +66,11 @@ const HTML = `
     <section aria-labelledby="set-window"><h2 id="set-window">Window</h2>
       ${choices('layer', 'Where the calendar sits', [
         ['normal', 'Normal window', 'Behaves like any other window.'],
-        ['pinned', 'Pinned to desktop', 'Stays behind your other windows, with no taskbar button. Open it from the tray icon.'],
+        ['pinned', 'Pinned to desktop', WORDS.pinned],
         ['top', 'Always on top', 'Stays in front of your other windows.'],
       ])}
       ${toggle('set-compact', 'Widget size', 'Shrinks to a small pond, hobbies and water. Its top-right corner button brings the full window back.')}
-      ${toggle('set-autostart', 'Start with Windows', 'Opens the calendar when you sign in.')}
+      ${toggle('set-autostart', WORDS.autostart, 'Opens the calendar when you sign in.')}
       <p class="set-error" id="set-autostart-error" role="alert"></p>
     </section>
 
@@ -85,7 +113,7 @@ const HTML = `
           <option value="6">Saturday</option><option value="0">Sunday</option><option value="1">Monday</option>
         </select>`,
       )}
-      ${toggle('set-event-reminders', 'Event reminders', 'Shows a Windows notification at the time you chose for each plan.')}
+      ${toggle('set-event-reminders', 'Event reminders', 'Shows a notification at the time you chose for each plan.')}
       <div class="set-row">
         <div class="set-text"><span>Check notifications</span><p id="set-test-result" role="status">Shows one now, so you know reminders will reach you.</p></div>
         <button class="btn" id="set-test">Send a test</button>
@@ -160,7 +188,7 @@ export const mountSettings: Mount = (root) => {
   to.addEventListener('change', () => updateSettings({ dayEndHour: Number(to.value) }));
   week.addEventListener('change', () => updateSettings({ weekStart: Number(week.value) as Settings['weekStart'] }));
 
-  /** Windows has the last word: the user can also switch this off in Task Manager. */
+  /** The system has the last word: the user can also switch this off there. */
   async function readAutostart() {
     const on = await platform.getAutostart();
     if (getState().settings.autostart !== on) updateSettings({ autostart: on });
@@ -193,9 +221,7 @@ export const mountSettings: Mount = (root) => {
       failed = true;
     }
     if (failed) {
-      autostartError.textContent = wanted
-        ? "Windows didn't accept this. In Task Manager, open Startup apps and check that Koi Calendar is not disabled."
-        : "Windows didn't accept this. You can switch Koi Calendar off in Task Manager, under Startup apps.";
+      autostartError.textContent = wanted ? WORDS.autostartOn : WORDS.autostartOff;
     }
     autostart.disabled = false;
   });
@@ -204,11 +230,10 @@ export const mountSettings: Mount = (root) => {
   $('#set-test').addEventListener('click', async () => {
     try {
       await platform.notify('Koi Calendar', 'Reminders will look like this.');
-      testResult.textContent =
-        'Sent. If nothing appeared, check that Windows notifications are on and Focus assist is off.';
+      testResult.textContent = `Sent. If nothing appeared, ${WORDS.notifyCheck}`;
     } catch (err) {
       console.error('Notification', err);
-      testResult.textContent = "The notification couldn't be sent. Check Notifications in Windows Settings.";
+      testResult.textContent = `The notification couldn't be sent. ${WORDS.notifyFailed}`;
     }
   });
 

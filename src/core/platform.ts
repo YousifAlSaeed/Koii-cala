@@ -40,6 +40,10 @@ export interface Platform {
   quit(): Promise<void>;
 }
 
+const agent = globalThis.navigator?.userAgent ?? ''; // the tests have no browser
+/** Only for wording. */
+export const os = /Windows/.test(agent) ? 'windows' : /Mac/.test(agent) ? 'mac' : 'linux';
+
 const KEY = 'koi-calendar';
 
 const browser: Platform = {
@@ -112,6 +116,6 @@ if (platform.isDesktop && import.meta.env.PROD) {
     if (!(e.target as Element).closest('input, textarea')) e.preventDefault();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'F5' || (e.ctrlKey && ['r', 'p'].includes(e.key.toLowerCase()))) e.preventDefault();
+    if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && ['r', 'p'].includes(e.key.toLowerCase()))) e.preventDefault();
   });
 }

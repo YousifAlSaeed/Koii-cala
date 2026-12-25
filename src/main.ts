@@ -8,7 +8,7 @@ import './styles/calendar.css';
 import './styles/settings.css';
 import './styles/updates.css';
 import { mountCalendar } from './calendar/calendar';
-import { platform } from './core/platform';
+import { os, platform } from './core/platform';
 import { checkReminders } from './core/reminders';
 import { checkDayRollover, getState, loadState, subscribe, updateSettings } from './core/store';
 import type { Mount } from './core/types';
@@ -56,6 +56,8 @@ function show(id: ViewId) {
 
 const updatesButton = `<button data-act="updates">${svg('<path d="M12 4v10.5M7.8 10.5l4.2 4.2 4.2-4.2M5 19.5h14"/>')}<span>Updates</span></button>`;
 
+const HIDE = os === 'mac' ? 'Hide to menu bar' : 'Hide to tray';
+
 function renderShell() {
   app.innerHTML = `
     <header class="titlebar" data-tauri-drag-region>
@@ -64,7 +66,7 @@ function renderShell() {
         <button data-act="compact"></button>
         <button data-act="min" aria-label="Minimize" title="Minimize">${svg('<path d="M6 12h12"/>')}</button>
         <button data-act="max" aria-label="Maximize" title="Maximize">${svg('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>')}</button>
-        <button data-act="close" aria-label="Hide to tray" title="Hide to tray">${svg('<path d="m7 7 10 10M17 7 7 17"/>')}</button>
+        <button data-act="close" aria-label="${HIDE}" title="${HIDE}">${svg('<path d="m7 7 10 10M17 7 7 17"/>')}</button>
       </div>
     </header>
     <nav aria-label="Main">
@@ -89,7 +91,7 @@ function renderShell() {
   });
 }
 
-/** On from the first launch; after that, whatever the user chose in Settings or Windows. */
+/** On from the first launch; after that, whatever the user chose here or in the system. */
 async function initAutostart() {
   if (!platform.isDesktop || import.meta.env.DEV) return;
   const first = !localStorage.getItem('autostart-set');
@@ -140,7 +142,7 @@ async function start() {
   setInterval(tick, 30_000);
   tick();
   if (!getState().settings.compact) announceVersion();
-  initAutostart().catch((err) => console.error('Could not set up Start with Windows', err));
+  initAutostart().catch((err) => console.error('Could not set up opening at sign-in', err));
 }
 
 void start();
