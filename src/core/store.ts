@@ -7,6 +7,7 @@ export function defaultState(): AppState {
   return {
     version: 1,
     settings: {
+      name: '',
       cupsGoal: 8,
       waterMl: USUAL_ML,
       bookGoal: USUAL_BOOK_GOAL,

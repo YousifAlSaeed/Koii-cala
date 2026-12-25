@@ -5,6 +5,8 @@ export type WindowLayer = 'normal' | 'pinned' | 'top';
 export type PondQuality = 'eco' | 'balanced' | 'high';
 
 export interface Settings {
+  /** What the greeting calls the user. Empty means their username on this computer. */
+  name: string;
   /** Cups that add up to a full day of water. Never below MIN_CUPS. */
   cupsGoal: number;
   /** Water to drink in a day, in milliliters. One cup is this divided by cupsGoal. */
@@ -95,6 +97,7 @@ export interface PondLook {
 /** Every screen or panel: fills `root`, returns a cleanup function. */
 export type Mount = (root: HTMLElement) => () => void;
 
+export const MAX_NAME = 40;
 export const MIN_CUPS = 5;
 export const MAX_CUPS = 30;
 export const USUAL_ML = 2000;

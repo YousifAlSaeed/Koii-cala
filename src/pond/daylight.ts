@@ -23,8 +23,18 @@ export interface Daylight {
   night: number;
 }
 
-const SUNRISE = 5.7;
-const SUNSET = 19.3;
+/** Hours on the clock. */
+export const SUNRISE = 5.7;
+export const SUNSET = 19.3;
+
+/** Add ?hour=8 to the preview's address to see another time of day. */
+const devHour = import.meta.env.DEV ? new URLSearchParams(globalThis.location?.search).get('hour') : null;
+
+export function clockHour(): number {
+  if (devHour) return Number(devHour);
+  const d = new Date();
+  return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+}
 
 interface Stop { hour: number; key: RGB; ambient: RGB; sky: RGB; glow: number; night: number }
 

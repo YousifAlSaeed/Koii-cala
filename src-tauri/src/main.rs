@@ -7,6 +7,7 @@ mod portable;
 mod storage;
 mod tray;
 mod updates;
+mod user;
 mod window;
 
 use tauri::AppHandle;
@@ -64,6 +65,7 @@ fn main() {
             window::minimize_window,
             updates::check_update,
             updates::install_update,
+            user::user_name,
             quit
         ])
         .setup(|app| {

@@ -4,7 +4,7 @@ import { formatTime } from '../calendar/format';
 import { today } from '../core/dates';
 import { os, platform } from '../core/platform';
 import { clampCups, cupMl, getState, liters, subscribe, update, updateSettings } from '../core/store';
-import { MAX_CUPS, MIN_CUPS, type Mount, type PondQuality, type Settings, type WindowLayer } from '../core/types';
+import { MAX_CUPS, MAX_NAME, MIN_CUPS, type Mount, type PondQuality, type Settings, type WindowLayer } from '../core/types';
 import { openUpdates } from '../updates/updates';
 
 /** What each system calls things. */
@@ -62,6 +62,15 @@ const hours = (from: number, to: number) =>
 const HTML = `
   <div class="panel set-panel"><div class="set-scroll" tabindex="-1"><div class="set-page">
     <h1>Settings</h1>
+
+    <section aria-labelledby="set-you"><h2 id="set-you">You</h2>
+      ${row(
+        'set-name',
+        'Your name',
+        'Used in the greeting over the pond. Leave it empty to use your username on this computer.',
+        `<input class="set-name" id="set-name" type="text" maxlength="${MAX_NAME}" dir="auto" autocomplete="off" spellcheck="false" aria-describedby="set-name-hint" />`,
+      )}
+    </section>
 
     <section aria-labelledby="set-window"><h2 id="set-window">Window</h2>
       ${choices('layer', 'Where the calendar sits', [
@@ -132,6 +141,7 @@ export const mountSettings: Mount = (root) => {
   root.innerHTML = HTML;
   const $ = <T extends HTMLElement = HTMLInputElement>(sel: string) => root.querySelector<T>(sel)!;
   const radios = (name: string) => [...root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
+  const name = $('#set-name');
   const cups = $('#set-cups');
   const from = $<HTMLSelectElement>('#set-from');
   const to = $<HTMLSelectElement>('#set-to');
@@ -148,6 +158,8 @@ export const mountSettings: Mount = (root) => {
     $('#set-compact').checked = s.compact;
     $('#set-water-reminders').checked = s.waterReminders;
     $('#set-event-reminders').checked = s.eventReminders;
+    // Not while it is being typed in.
+    if (document.activeElement !== name) name.value = s.name;
     cups.value = String(s.cupsGoal);
     $<HTMLElement>('#set-cups-hint').textContent = `For ${liters(s.waterMl)} a day, each cup is about ${cupMl(s)} ml. The button on the Water panel changes the liters.`;
     $<HTMLButtonElement>('[data-step="-1"]').disabled = s.cupsGoal <= MIN_CUPS;
@@ -176,6 +188,9 @@ export const mountSettings: Mount = (root) => {
   bind('#set-water-reminders', 'waterReminders');
   bind('#set-event-reminders', 'eventReminders');
 
+  // With every letter, so a name is kept even if the window closes while typing.
+  name.addEventListener('input', () => updateSettings({ name: name.value.trim() }));
+  platform.userName().then((found) => (name.placeholder = found), () => {});
   cups.addEventListener('change', () => setCups(cups.value === '' ? getState().settings.cupsGoal : cups.valueAsNumber));
   for (const b of root.querySelectorAll<HTMLButtonElement>('[data-step]')) {
     b.addEventListener('click', () => setCups(getState().settings.cupsGoal + Number(b.dataset.step)));

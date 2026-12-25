@@ -29,6 +29,7 @@ h2 + .set-row { border-top: 0; }
 .switch:checked::after { background: var(--ground); transform: translateX(18px); }
 .switch:disabled { cursor: progress; }
 
+.set-name { flex: none; width: 200px; }
 .stepper { display: flex; align-items: center; gap: 4px; }
 .stepper input { width: 56px; text-align: center; appearance: textfield; }
 .stepper input::-webkit-inner-spin-button { display: none; }

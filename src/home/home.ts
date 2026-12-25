@@ -4,6 +4,7 @@ import { getPondLook, getProgress } from '../core/progression';
 import { getState, subscribe } from '../core/store';
 import type { Mount } from '../core/types';
 import { createPond } from '../pond/pond';
+import { mountGreeting } from './greeting';
 import { mountHobbies } from './hobbies';
 import { mountLibrary } from './library';
 import { mountStats } from './stats';
@@ -35,6 +36,7 @@ export const mountHome: Mount = (root) => {
   onVisible = run;
 
   const off = [
+    mountGreeting(pondEl),
     mountStats(pondEl),
     mountHobbies(hobbiesEl),
     mountWater(waterEl),

@@ -26,6 +26,8 @@ export interface Platform {
   close(): void;
   applyWindow(layer: WindowLayer, compact: boolean): Promise<void>;
   setAutostart(on: boolean): Promise<void>;
+  /** What the user is called on this computer. Can be empty. */
+  userName(): Promise<string>;
   /** Actual OS state, which the user may have changed outside the app. */
   getAutostart(): Promise<boolean>;
   notify(title: string, body: string): Promise<void>;
@@ -56,6 +58,8 @@ const browser: Platform = {
   applyWindow: async () => {},
   setAutostart: async () => {},
   getAutostart: async () => false,
+  // A browser can't know it, so this stands in.
+  userName: async () => 'username',
   notify: async (title, body) => console.info(`[notification] ${title}: ${body}`),
   onVisibility(fn) {
     document.addEventListener('visibilitychange', () => fn(!document.hidden));
@@ -100,6 +104,7 @@ const desktop: Platform = {
   applyWindow: (layer, compact) => invoke('apply_window', { layer, compact }),
   setAutostart: (on) => (on ? autostart.enable() : autostart.disable()),
   getAutostart: () => autostart.isEnabled(),
+  userName: () => invoke('user_name'),
   notify: async (title, body) => sendNotification({ title, body }),
   onVisibility: (fn) => void listen<boolean>('visibility', (e) => fn(e.payload)),
   onTray: (fn) => void listen<TrayChoice>('tray', (e) => fn(e.payload)),

@@ -1,5 +1,5 @@
 import type { PondLook, PondQuality } from '../core/types';
-import { daylight, type Daylight } from './daylight';
+import { clockHour, daylight, type Daylight } from './daylight';
 import { Garden, MAX_LOTUS, MAX_PADS, MAX_PETALS } from './garden';
 import { clamp, ease } from './random';
 import { PondRenderer } from './renderer';
@@ -17,14 +17,6 @@ const FPS: Record<PondQuality, number> = { eco: 20, balanced: 30, high: 60 };
 const IDLE_FPS: Record<PondQuality, number> = { eco: 15, balanced: 20, high: 30 };
 const IDLE_AFTER = 4; // seconds without pointer movement
 const DAYLIGHT_EVERY = 5; // seconds
-
-const devHour = import.meta.env.DEV ? new URLSearchParams(location.search).get('hour') : null;
-
-function clockHour(): number {
-  if (devHour) return Number(devHour);
-  const d = new Date();
-  return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
-}
 
 export function createPond(host: HTMLElement, look: PondLook, quality: PondQuality): PondHandle {
   const canvas = document.createElement('canvas');
