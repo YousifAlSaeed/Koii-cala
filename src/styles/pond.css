@@ -1,0 +1,14 @@
+/* Also what shows for a moment while the pond loads. */
+.pond-host { background: radial-gradient(120% 140% at 50% 45%, #14383a, #0b1e24 75%); }
+.pond-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* No WebGL2: a quiet, still pond. */
+.pond-still .pond-canvas { display: none; }
+.pond-still {
+  background:
+    radial-gradient(9% 21% at 11% 27%, #45702d 0 62%, transparent 64%),
+    radial-gradient(6% 15% at 21% 16%, #5b8438 0 62%, transparent 64%),
+    radial-gradient(8% 19% at 90% 78%, #3d6629 0 62%, transparent 64%),
+    radial-gradient(60% 50% at 70% 0%, #6ba1a93d, transparent),
+    radial-gradient(120% 140% at 50% 45%, #1b4a49, #0b2228 75%);
+}

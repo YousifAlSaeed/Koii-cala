@@ -1,6 +1,211 @@
-import type { Mount } from '../core/types';
+import './tray';
+import { formatTime } from '../calendar/format';
+import { today } from '../core/dates';
+import { platform } from '../core/platform';
+import { clampCups, getState, subscribe, update, updateSettings } from '../core/store';
+import { MAX_CUPS, MIN_CUPS, type Mount, type PondQuality, type Settings, type WindowLayer } from '../core/types';
+
+const row = (id: string, label: string, hint: string, control: string) => `
+  <div class="set-row">
+    <div class="set-text"><label for="${id}">${label}</label><p id="${id}-hint">${hint}</p></div>
+    ${control}
+  </div>`;
+
+const toggle = (id: string, label: string, hint: string) =>
+  row(id, label, hint, `<input class="switch" type="checkbox" role="switch" id="${id}" aria-describedby="${id}-hint" />`);
+
+const choices = (name: string, legend: string, options: [value: string, label: string, hint: string][]) => `
+  <fieldset class="set-choices">
+    <legend>${legend}</legend>
+    ${options
+      .map(
+        ([value, label, hint]) => `
+      <label class="choice"><input type="radio" name="${name}" value="${value}" />
+        <span class="choice-text"><span>${label}</span><span class="choice-hint">${hint}</span></span></label>`,
+      )
+      .join('')}
+  </fieldset>`;
+
+const hours = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => `<option value="${from + i}">${formatTime(`${from + i}:00`)}</option>`).join('');
+
+const HTML = `
+  <div class="panel set-panel"><div class="set-scroll" tabindex="-1"><div class="set-page">
+    <h1>Settings</h1>
+
+    <section aria-labelledby="set-window"><h2 id="set-window">Window</h2>
+      ${choices('layer', 'Where the calendar sits', [
+        ['normal', 'Normal window', 'Behaves like any other window.'],
+        ['pinned', 'Pinned to desktop', 'Stays behind your other windows, with no taskbar button. Open it from the tray icon.'],
+        ['top', 'Always on top', 'Stays in front of your other windows.'],
+      ])}
+      ${toggle('set-compact', 'Widget size', 'Shrinks to a small pond, hobbies and water. Its top-right corner button brings the full window back.')}
+      ${toggle('set-autostart', 'Start with Windows', 'Opens the calendar when you sign in.')}
+      <p class="set-error" id="set-autostart-error" role="alert"></p>
+    </section>
+
+    <section aria-labelledby="set-pond"><h2 id="set-pond">Pond</h2>
+      ${choices('quality', 'Smoothness', [
+        ['eco', 'Light', 'Uses the least power. Good for laptops on battery.'],
+        ['balanced', 'Balanced', 'Smooth water at a low cost. Right for most PCs.'],
+        ['high', 'Smoothest', 'The finest water and motion. Uses more of your graphics card.'],
+      ])}
+    </section>
+
+    <section aria-labelledby="set-water"><h2 id="set-water">Water</h2>
+      ${row(
+        'set-cups',
+        'Cups a day',
+        `How many of your cups make about 2 liters. From ${MIN_CUPS} to ${MAX_CUPS}.`,
+        `<div class="stepper">
+          <button class="icon-btn" data-step="-1" aria-label="One cup less">&minus;</button>
+          <input id="set-cups" type="number" min="${MIN_CUPS}" max="${MAX_CUPS}" aria-describedby="set-cups-hint" />
+          <button class="icon-btn" data-step="1" aria-label="One cup more">+</button>
+        </div>`,
+      )}
+      ${toggle('set-water-reminders', 'Water reminders', 'A quiet nudge when you fall a cup or more behind, at most every 90 minutes.')}
+      <div class="set-row">
+        <div class="set-text"><span>Waking hours</span><p>Water reminders stay inside these hours.</p></div>
+        <div class="set-hours">
+          <select id="set-from" aria-label="Awake from">${hours(0, 22)}</select>
+          <span>to</span>
+          <select id="set-to" aria-label="Awake until">${hours(1, 23)}</select>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="set-calendar"><h2 id="set-calendar">Calendar</h2>
+      ${row(
+        'set-week',
+        'First day of the week',
+        'The first column of the month.',
+        `<select id="set-week" aria-describedby="set-week-hint">
+          <option value="6">Saturday</option><option value="0">Sunday</option><option value="1">Monday</option>
+        </select>`,
+      )}
+      ${toggle('set-event-reminders', 'Event reminders', 'Shows a Windows notification at the time you chose for each plan.')}
+      <div class="set-row">
+        <div class="set-text"><span>Check notifications</span><p id="set-test-result" role="status">Shows one now, so you know reminders will reach you.</p></div>
+        <button class="btn" id="set-test">Send a test</button>
+      </div>
+    </section>
+  </div></div></div>`;
 
 export const mountSettings: Mount = (root) => {
-  root.textContent = 'Settings';
-  return () => root.replaceChildren();
+  root.innerHTML = HTML;
+  const $ = <T extends HTMLElement = HTMLInputElement>(sel: string) => root.querySelector<T>(sel)!;
+  const radios = (name: string) => [...root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
+  const cups = $('#set-cups');
+  const from = $<HTMLSelectElement>('#set-from');
+  const to = $<HTMLSelectElement>('#set-to');
+  const week = $<HTMLSelectElement>('#set-week');
+  const autostart = $('#set-autostart');
+  const autostartError = $<HTMLElement>('#set-autostart-error');
+  const testResult = $<HTMLElement>('#set-test-result');
+  let mounted = true;
+
+  function render() {
+    const s = getState().settings;
+    for (const r of radios('layer')) r.checked = r.value === s.windowLayer;
+    for (const r of radios('quality')) r.checked = r.value === s.quality;
+    $('#set-compact').checked = s.compact;
+    $('#set-water-reminders').checked = s.waterReminders;
+    $('#set-event-reminders').checked = s.eventReminders;
+    cups.value = String(s.cupsGoal);
+    $<HTMLButtonElement>('[data-step="-1"]').disabled = s.cupsGoal <= MIN_CUPS;
+    $<HTMLButtonElement>('[data-step="1"]').disabled = s.cupsGoal >= MAX_CUPS;
+    from.value = String(s.dayStartHour);
+    to.value = String(s.dayEndHour);
+    for (const option of to.options) option.disabled = Number(option.value) <= s.dayStartHour;
+    week.value = String(s.weekStart);
+  }
+
+  const setCups = (n: number) => {
+    update((s) => {
+      s.settings.cupsGoal = clampCups(n);
+      const now = s.water[today()];
+      if (now) now.goal = s.settings.cupsGoal;
+    });
+    // Also when nothing changed, to replace an out-of-range number that was typed.
+    render();
+  };
+
+  for (const r of radios('layer')) r.addEventListener('change', () => updateSettings({ windowLayer: r.value as WindowLayer }));
+  for (const r of radios('quality')) r.addEventListener('change', () => updateSettings({ quality: r.value as PondQuality }));
+  const bind = (sel: string, key: 'compact' | 'waterReminders' | 'eventReminders') =>
+    $(sel).addEventListener('change', (e) => updateSettings({ [key]: (e.target as HTMLInputElement).checked }));
+  bind('#set-compact', 'compact');
+  bind('#set-water-reminders', 'waterReminders');
+  bind('#set-event-reminders', 'eventReminders');
+
+  cups.addEventListener('change', () => setCups(cups.value === '' ? getState().settings.cupsGoal : cups.valueAsNumber));
+  for (const b of root.querySelectorAll<HTMLButtonElement>('[data-step]')) {
+    b.addEventListener('click', () => setCups(getState().settings.cupsGoal + Number(b.dataset.step)));
+  }
+
+  from.addEventListener('change', () => {
+    const dayStartHour = Number(from.value);
+    updateSettings({ dayStartHour, dayEndHour: Math.max(getState().settings.dayEndHour, dayStartHour + 1) });
+  });
+  to.addEventListener('change', () => updateSettings({ dayEndHour: Number(to.value) }));
+  week.addEventListener('change', () => updateSettings({ weekStart: Number(week.value) as Settings['weekStart'] }));
+
+  /** Windows has the last word: the user can also switch this off in Task Manager. */
+  async function readAutostart() {
+    const on = await platform.getAutostart();
+    if (getState().settings.autostart !== on) updateSettings({ autostart: on });
+    if (mounted) autostart.checked = on;
+    return on;
+  }
+  autostart.disabled = true;
+  readAutostart()
+    .catch(() => {
+      autostart.checked = getState().settings.autostart;
+    })
+    .finally(() => {
+      autostart.disabled = false;
+    });
+  autostart.addEventListener('change', async () => {
+    const wanted = autostart.checked;
+    autostart.disabled = true;
+    autostartError.textContent = '';
+    let failed = false;
+    try {
+      await platform.setAutostart(wanted);
+    } catch (err) {
+      console.error('Autostart', err);
+      failed = true;
+    }
+    try {
+      failed = (await readAutostart()) !== wanted || failed;
+    } catch {
+      autostart.checked = !wanted;
+      failed = true;
+    }
+    if (failed) {
+      autostartError.textContent = wanted
+        ? "Windows didn't accept this. In Task Manager, open Startup apps and check that Koi Calendar is not disabled."
+        : "Windows didn't accept this. You can switch Koi Calendar off in Task Manager, under Startup apps.";
+    }
+    autostart.disabled = false;
+  });
+
+  $('#set-test').addEventListener('click', async () => {
+    try {
+      await platform.notify('Koi Calendar', 'Reminders will look like this.');
+      testResult.textContent =
+        'Sent. If nothing appeared, check that Windows notifications are on and Focus assist is off.';
+    } catch (err) {
+      console.error('Notification', err);
+      testResult.textContent = "The notification couldn't be sent. Check Notifications in Windows Settings.";
+    }
+  });
+
+  render();
+  const off = subscribe(render);
+  return () => {
+    mounted = false;
+    off();
+    root.replaceChildren();
+  };
 };

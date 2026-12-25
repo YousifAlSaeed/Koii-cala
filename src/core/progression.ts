@@ -8,15 +8,135 @@ export interface Progress {
   levelSize: number;
   /** Consecutive days with at least one hobby. Today counts once done; an unfinished today does not break it. */
   streak: number;
+  /** What a hobby completed today earns, as a multiple of XP_PER_HOBBY. */
   multiplier: number;
   clarity: number;
 }
 
-// HOME agent: implement. Pure functions, no DOM, no clock access.
-export function getProgress(_state: Readonly<AppState>, _today: DateKey): Progress {
-  return { xp: 0, level: 1, levelXp: 0, levelSize: 100, streak: 0, multiplier: 1, clarity: 0.7 };
+export const XP_PER_HOBBY = 10;
+const STREAK_BONUS = 0.1;
+const STREAK_BONUS_DAYS = 10;
+
+const START_CLARITY = 0.7;
+const CLARITY_PER_ACTIVE_DAY = 0.15;
+const CLARITY_PER_MISSED_DAY = 0.05;
+
+const DAY_MS = 86_400_000;
+
+/** Day count since 1970, computed in UTC so daylight saving never matters. NaN for a malformed key. */
+function dayNumber(key: DateKey): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return NaN;
+  return Date.parse(`${key}T00:00:00Z`) / DAY_MS;
+}
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/** 1.0 on the first day of a streak, 2.0 from the eleventh. */
+const multiplierOn = (streakDay: number) =>
+  1 + STREAK_BONUS * Math.min(STREAK_BONUS_DAYS, Math.max(0, streakDay - 1));
+
+const sizeOfLevel = (level: number) => 50 + 25 * (level - 1);
+
+export function getProgress(state: Readonly<AppState>, today: DateKey): Progress {
+  const now = dayNumber(today);
+  const days: { day: number; done: number }[] = [];
+  for (const [key, ids] of Object.entries(state.hobbyLog)) {
+    if (!Array.isArray(ids) || !ids.length) continue;
+    const day = dayNumber(key);
+    // Also drops NaN. Future entries appear if the PC clock was once wrong.
+    if (day <= now) days.push({ day, done: new Set(ids).size });
+  }
+  days.sort((a, b) => a.day - b.day);
+
+  let xp = 0;
+  let streak = 0;
+  let clarity = START_CLARITY;
+  let last = NaN;
+  for (const { day, done } of days) {
+    const missed = day - last - 1;
+    streak = missed === 0 ? streak + 1 : 1;
+    if (missed > 0) clarity = clamp01(clarity - missed * CLARITY_PER_MISSED_DAY);
+    clarity = clamp01(clarity + CLARITY_PER_ACTIVE_DAY);
+    xp += done * Math.round(XP_PER_HOBBY * multiplierOn(streak));
+    last = day;
+  }
+
+  const doneToday = last === now;
+  if (days.length && !doneToday) {
+    // Today is still open, so only the full days before it count as missed.
+    const missed = now - last - 1;
+    if (missed > 0) {
+      streak = 0;
+      clarity = clamp01(clarity - missed * CLARITY_PER_MISSED_DAY);
+    }
+  }
+
+  let level = 1;
+  let levelXp = xp;
+  while (levelXp >= sizeOfLevel(level)) levelXp -= sizeOfLevel(level++);
+
+  return {
+    xp,
+    level,
+    levelXp,
+    levelSize: sizeOfLevel(level),
+    streak,
+    multiplier: multiplierOn(doneToday ? streak : streak + 1),
+    clarity,
+  };
+}
+
+type Extras = Omit<PondLook, 'level' | 'clarity'>;
+
+const FIRST_POND: Extras = { koi: 4, lilyPads: 7, lotus: 0, petals: 0, fireflies: 0 };
+
+/** What each level adds, starting with level 2. Ends at 12 koi, 14 pads, 6 lotus, full petals and fireflies. */
+const GAINS: Partial<Extras>[] = [
+  { koi: 1 },
+  { lotus: 1 },
+  { lilyPads: 1 },
+  { petals: 0.25 },
+  { koi: 1 },
+  { fireflies: 0.25 },
+  { lotus: 1 },
+  { koi: 1, lilyPads: 1 },
+  { lotus: 1, petals: 0.25 },
+  { koi: 1, fireflies: 0.25 },
+  { lilyPads: 1, lotus: 1 },
+  { koi: 1 },
+  { lilyPads: 1, petals: 0.25 },
+  { koi: 1, lotus: 1 },
+  { lilyPads: 1, fireflies: 0.25 },
+  { koi: 1, lilyPads: 1 },
+  { lotus: 1, petals: 0.25 },
+  { koi: 1 },
+  { lilyPads: 1, fireflies: 0.25 },
+];
+
+function extrasAt(level: number): Extras {
+  const extras = { ...FIRST_POND };
+  for (const gain of GAINS.slice(0, Math.max(0, level - 1))) {
+    for (const key of Object.keys(gain) as (keyof Extras)[]) extras[key] += gain[key]!;
+  }
+  return extras;
 }
 
 export function getPondLook(p: Progress): PondLook {
-  return { level: p.level, clarity: p.clarity, koi: 4, lilyPads: 7, lotus: 0, petals: 0, fireflies: 0 };
+  return { level: p.level, clarity: p.clarity, ...extrasAt(p.level) };
+}
+
+const WORDS: Record<keyof Extras, [first: string, more: string]> = {
+  koi: ['a koi', 'another koi'],
+  lilyPads: ['a lily pad', 'another lily pad'],
+  lotus: ['the first lotus', 'another lotus'],
+  petals: ['drifting petals', 'more petals'],
+  fireflies: ['fireflies at night', 'more fireflies'],
+};
+
+/** What reaching the level after `level` adds, e.g. "another koi and more petals". Null once the pond is complete. */
+export function nextLevelAdds(level: number): string | null {
+  const gain = GAINS[level - 1];
+  if (!gain) return null;
+  const have = extrasAt(level);
+  return (Object.keys(gain) as (keyof Extras)[]).map((key) => WORDS[key][have[key] > 0 ? 1 : 0]).join(' and ');
 }

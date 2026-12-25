@@ -83,6 +83,15 @@ function renderShell() {
   });
 }
 
+/** On from the first launch; after that, whatever the user chose in Settings or Windows. */
+async function initAutostart() {
+  if (!platform.isDesktop || import.meta.env.DEV) return;
+  const first = !localStorage.getItem('autostart-set');
+  // Enabling again refreshes the path, in case the app was updated or moved.
+  if (first || (await platform.getAutostart())) await platform.setAutostart(true);
+  localStorage.setItem('autostart-set', '1');
+}
+
 let applied = '';
 function applyWindowSettings() {
   const { windowLayer, compact } = getState().settings;
@@ -111,7 +120,10 @@ async function start() {
     await loadState();
   } catch (err) {
     console.error('Could not read saved data', err);
-    app.innerHTML = `<p class="load-error">Your saved data couldn't be read. It has been left untouched, and nothing will be saved until it can be read. Restart the app to try again.</p>`;
+    renderShell(); // keeps the title bar, so the window can still be moved and closed
+    app.querySelector('nav')!.remove();
+    app.querySelector('[data-act="compact"]')!.remove();
+    app.querySelector('main')!.innerHTML = `<p class="load-error" role="alert">Your saved data couldn't be read. It has been left untouched, and nothing will be saved until it can be read. Restart the app to try again.</p>`;
     return;
   }
   renderShell();
@@ -121,6 +133,7 @@ async function start() {
   platform.onVisibility((v) => v && tick());
   setInterval(tick, 30_000);
   tick();
+  initAutostart().catch((err) => console.error('Could not set up Start with Windows', err));
 }
 
 void start();

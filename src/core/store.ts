@@ -54,7 +54,9 @@ export function update(change: (draft: AppState) => void): void {
   change(draft);
   state = draft;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => void flush(), 250);
+  saveTimer = setTimeout(() => {
+    flush().catch((err) => console.error('Could not save', err)); // platform tells the user
+  }, 250);
   notify();
 }
 
@@ -62,6 +64,8 @@ export const updateSettings = (patch: Partial<Settings>) =>
   update((s) => {
     Object.assign(s.settings, patch);
     s.settings.cupsGoal = clampCups(s.settings.cupsGoal);
+    const water = s.water[today()];
+    if (water) water.goal = s.settings.cupsGoal;
   });
 
 export async function flush(): Promise<void> {

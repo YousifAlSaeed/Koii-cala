@@ -1,0 +1,38 @@
+.set-panel { height: 100%; }
+.set-scroll { height: 100%; overflow-y: auto; scrollbar-color: var(--edge) transparent; }
+.set-page { max-width: 680px; margin: 0 auto; padding: 28px 32px 40px; }
+.set-page h1 { font-size: 28px; line-height: 1.2; }
+.set-page section { margin-top: 32px; }
+.set-page h2 { font-size: 19px; margin-bottom: 4px; }
+
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 13px 0; border-top: 1px solid var(--raised); }
+h2 + .set-row { border-top: 0; }
+.set-text { min-width: 0; }
+.set-text p { max-width: 56ch; text-wrap: pretty; color: var(--muted); font-size: 13px; }
+
+.set-choices { margin: 0; padding: 0 0 11px; border: 0; }
+.set-choices legend { padding: 9px 0 5px; }
+.choice { display: flex; gap: 12px; padding: 7px 0; cursor: pointer; }
+.choice input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--text); cursor: inherit; }
+.choice-text { display: grid; }
+.choice-hint { color: var(--muted); font-size: 13px; }
+
+.switch {
+  appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0;
+  border: 1.5px solid var(--muted); border-radius: 14px; cursor: pointer; transition: background 0.15s;
+}
+.switch::after {
+  content: ''; position: absolute; top: 4px; left: 4px; width: 17px; height: 17px;
+  border-radius: 50%; background: var(--muted); transition: transform 0.18s var(--ease), background 0.15s;
+}
+.switch:checked { background: var(--text); border-color: var(--text); }
+.switch:checked::after { background: var(--ground); transform: translateX(18px); }
+.switch:disabled { cursor: progress; }
+
+.stepper { display: flex; align-items: center; gap: 4px; }
+.stepper input { width: 56px; text-align: center; appearance: textfield; }
+.stepper input::-webkit-inner-spin-button { display: none; }
+.set-hours { display: flex; align-items: center; gap: 10px; }
+.set-hours span { color: var(--muted); }
+.set-error { color: var(--danger); font-size: 13px; }
+.set-error:not(:empty) { padding-bottom: 12px; }

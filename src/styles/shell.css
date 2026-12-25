@@ -38,6 +38,6 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
 .compact nav, .compact .titlebar-name, .compact [data-act='max'], .compact [data-act='min'] { display: none; }
 .compact .titlebar { justify-content: flex-end; }
 .compact main { padding: 0 8px 8px; }
-.compact .home { gap: 8px; grid-template: minmax(0, 1fr) minmax(0, 1.1fr) / minmax(0, 1.35fr) minmax(0, 1fr); }
+.compact .home { gap: 8px; grid-template: minmax(0, 1fr) minmax(0, 1.1fr) / minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: 'pond pond' 'hobbies water'; }
 
-.load-error { grid-column: 1 / -1; grid-row: 1 / -1; margin: auto; max-width: 42ch; text-align: center; }
+.load-error { margin: 30vh auto 0; max-width: 42ch; text-align: center; }
