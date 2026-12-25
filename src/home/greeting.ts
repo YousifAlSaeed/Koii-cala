@@ -1,6 +1,6 @@
 import { platform } from '../core/platform';
 import { getState, subscribe } from '../core/store';
-import { clockHour, SUNRISE, SUNSET } from '../pond/daylight';
+import { clockHour, daylight, SUNRISE, SUNSET } from '../pond/daylight';
 
 /** Morning until noon, afternoon until the pond's sun sets, evening until it rises again. */
 export function greetingFor(hour: number): string {
@@ -30,7 +30,10 @@ export function mountGreeting(host: HTMLElement): () => void {
   let username = '';
   function render() {
     const who = nameToGreet(getState().settings.name, username);
-    words.textContent = greetingFor(clockHour()) + (who ? ', ' : '');
+    const hour = clockHour();
+    // Nothing sits behind the words, so they go dark over the bright pond of the day.
+    root.classList.toggle('is-day', daylight(hour).night < 0.2);
+    words.textContent = greetingFor(hour) + (who ? ', ' : '');
     name.textContent = who;
     root.title = who;
   }
