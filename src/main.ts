@@ -59,7 +59,8 @@ function show(id: ViewId) {
 
 const updatesButton = `<button data-act="updates">${svg('<path d="M12 4v10.5M7.8 10.5l4.2 4.2 4.2-4.2M5 19.5h14"/>')}<span>Updates</span></button>`;
 
-const HIDE = os === 'mac' ? 'Hide to menu bar' : 'Hide to tray';
+// Some Linux desktops have no tray.
+const HIDE = { mac: 'Hide to menu bar', windows: 'Hide to tray', linux: 'Hide' }[os];
 
 function renderShell() {
   app.innerHTML = `
@@ -92,6 +93,17 @@ function renderShell() {
     if (act === 'close') platform.close();
     if (act === 'compact') updateSettings({ compact: !getState().settings.compact });
   });
+}
+
+// Linux would maximize the widget for a moment. Tauri listens on the page, so this comes first.
+if (os === 'linux') {
+  addEventListener(
+    'mousedown',
+    (e) => {
+      if (e.detail > 1 && getState().settings.compact && (e.target as Element).closest('.titlebar')) e.stopImmediatePropagation();
+    },
+    true,
+  );
 }
 
 /** On from the first launch; after that, whatever the user chose here or in the system. */
@@ -127,6 +139,8 @@ function tick() {
 }
 
 async function start() {
+  const hyprland = await platform.onHyprland().catch(() => false);
+  document.documentElement.classList.toggle('no-bar', hyprland);
   try {
     await loadState();
   } catch (err) {
@@ -137,6 +151,8 @@ async function start() {
     app.querySelector('main')!.innerHTML = `<p class="load-error" role="alert">Your saved data couldn't be read. It has been left untouched, and nothing will be saved until it can be read. Restart the app to try again.</p>`;
     return;
   }
+  // The widget's way back to the full window is in the title bar.
+  if (hyprland && getState().settings.compact) updateSettings({ compact: false });
   renderShell();
   show('home');
   applyWindowSettings();

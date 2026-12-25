@@ -187,13 +187,14 @@ export const mountHobbies: Mount = (root) => {
         </button>
         <button type="button" class="hob-edit">${PENCIL}</button>
       </div>
+      ${/* Safari gives a clicked button the focus only if it has a tabindex, and losing the focus closes the editor. */ ''}
       <form class="hob-editor" hidden>
         <input type="text" maxlength="60" dir="auto" autocomplete="off" aria-label="Hobby name" />
         <div class="hob-colors" role="radiogroup" aria-label="Color">${COLORS.map(
-          (color, i) => `<input type="radio" name="color-${id}" value="${i}" class="tint-${i}" aria-label="${color}" title="${color}" />`,
+          (color, i) => `<input type="radio" tabindex="0" name="color-${id}" value="${i}" class="tint-${i}" aria-label="${color}" title="${color}" />`,
         ).join('')}</div>
-        <button type="submit" class="home-btn">Save</button>
-        <button type="button" class="home-btn hob-remove">Remove</button>
+        <button type="submit" class="home-btn" tabindex="0">Save</button>
+        <button type="button" class="home-btn hob-remove" tabindex="0">Remove</button>
       </form>`;
     const q = <T extends HTMLElement>(sel: string) => el.querySelector<T>(sel)!;
     const row = q('.hob-row');

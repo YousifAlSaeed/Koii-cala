@@ -1,11 +1,9 @@
 use std::{fs, sync::Mutex, thread, time::Duration};
 
 use serde::{Deserialize, Serialize};
-use tauri::{
-    AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow, Window, WindowEvent,
-};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, WebviewWindow, Window, WindowEvent};
 
-use crate::{storage, tray};
+use crate::{hyprland::on_hyprland, storage, tray};
 
 const FULL: (f64, f64) = (1200.0, 860.0);
 const FULL_MIN: (f64, f64) = (860.0, 620.0);
@@ -26,7 +24,8 @@ pub struct Mode {
     pub compact: bool,
 }
 
-/// Position in screen pixels, size in logical pixels so it survives a change of display scaling.
+/// Position in screen pixels, or in points on a Mac, where only points mean the same on every screen.
+/// Size in logical pixels so it survives a change of display scaling.
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 struct Place {
     x: i32,
@@ -81,6 +80,13 @@ pub fn setup(app: &AppHandle) -> Result<(), String> {
         ..Default::default()
     })));
 
+    if on_hyprland() {
+        // The window would become larger than the space it gets, and lose its right side.
+        if let Some(window) = main_window(app) {
+            let _ = window.set_min_size(None::<LogicalSize<f64>>);
+        }
+    }
+
     // The page shows the window with its first apply_window. If that never comes, show it anyway.
     let app = app.clone();
     thread::spawn(move || {
@@ -105,9 +111,12 @@ pub fn apply_window(app: AppHandle, layer: Layer, compact: bool) -> Result<(), S
         window
             .set_skip_taskbar(layer == Layer::Pinned)
             .map_err(|e| e.to_string())?;
+        set_visible(&app, true);
     }
-    remember(&app, &window);
-    update_visibility(&app, &window);
+    // Linux applies the new size later, so this would save the old one. The resize event saves the new one.
+    if !cfg!(target_os = "linux") || old.map(|m| m.compact) == Some(compact) {
+        remember(&app, &window);
+    }
     Ok(())
 }
 
@@ -117,10 +126,17 @@ fn apply(
     old: Option<Mode>,
     new: Mode,
 ) -> tauri::Result<()> {
+    if on_hyprland() {
+        with(app, |s| s.mode = Some(new));
+        return Ok(());
+    }
     if old.map(|m| m.compact) != Some(new.compact) {
         remember(app, window);
         with(app, |s| s.mode = None);
-        if window.is_maximized()? {
+        // A Mac window counts as maximized by its size alone, so placing it is enough. Its unmaximize
+        // would come after that, and bring the large size back.
+        // On Linux, a window snapped to a side does not count as maximized, but keeps its size until this.
+        if cfg!(target_os = "linux") || (!cfg!(target_os = "macos") && window.is_maximized()?) {
             window.unmaximize()?;
         }
         place(app, window, new.compact)?;
@@ -177,16 +193,45 @@ fn place(app: &AppHandle, window: &WebviewWindow, compact: bool) -> tauri::Resul
         min.1.min(area.height as f64 / area.scale),
     )))?;
     // Position first: moving to a screen with other scaling resizes the window.
-    window.set_position(PhysicalPosition::new(place.x, place.y))?;
+    move_to(window, place)?;
     window.set_size(LogicalSize::new(place.width, place.height))?;
     // A Mac window keeps its bottom edge in place when resized, so its top has moved.
     #[cfg(target_os = "macos")]
-    window.set_position(PhysicalPosition::new(place.x, place.y))?;
+    move_to(window, place)?;
     window.set_maximizable(!compact)?;
     if !compact && places.maximized {
+        // Linux would maximize before it resizes, and forget the normal size.
+        #[cfg(target_os = "linux")]
+        if window.is_visible()? {
+            let app = app.clone();
+            later(window, move |window| {
+                if mode(&app).is_some_and(|m| !m.compact) {
+                    let _ = window.maximize();
+                }
+            });
+            return Ok(());
+        }
         window.maximize()?;
     }
     Ok(())
+}
+
+/// Linux only queues what a window is told. This waits until that has reached the screen.
+#[cfg(target_os = "linux")]
+fn later(window: &WebviewWindow, f: impl FnOnce(WebviewWindow) + Send + 'static) {
+    let window = window.clone();
+    thread::spawn(move || {
+        thread::sleep(Duration::from_millis(150));
+        f(window);
+    });
+}
+
+fn move_to(window: &WebviewWindow, place: Place) -> tauri::Result<()> {
+    #[cfg(target_os = "macos")]
+    let position = tauri::LogicalPosition::new(place.x, place.y);
+    #[cfg(not(target_os = "macos"))]
+    let position = tauri::PhysicalPosition::new(place.x, place.y);
+    window.set_position(position)
 }
 
 /// Usable part of a screen, without the taskbar.
@@ -208,15 +253,33 @@ fn areas(window: &WebviewWindow) -> tauri::Result<Vec<Area>> {
         .iter()
         .map(|m| {
             let area = m.work_area();
-            Area {
+            let area = Area {
                 x: area.position.x,
                 y: area.position.y,
                 width: area.size.width as i32,
                 height: area.size.height as i32,
                 scale: m.scale_factor(),
+            };
+            if cfg!(target_os = "macos") {
+                in_points(area)
+            } else {
+                area
             }
         })
         .collect())
+}
+
+/// A Mac gives each screen in its own pixels, so screens with different scaling would overlap.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn in_points(area: Area) -> Area {
+    let points = |pixels: i32| (pixels as f64 / area.scale).round() as i32;
+    Area {
+        x: points(area.x),
+        y: points(area.y),
+        width: points(area.width),
+        height: points(area.height),
+        scale: 1.0,
+    }
 }
 
 fn default_place(area: Area, (width, height): (f64, f64), corner: bool) -> Place {
@@ -269,6 +332,8 @@ fn fit(place: Place, areas: &[Area]) -> (Place, Area) {
 
 fn current_place(window: &WebviewWindow) -> tauri::Result<Place> {
     let position = window.outer_position()?;
+    #[cfg(target_os = "macos")]
+    let position = position.to_logical::<i32>(window.scale_factor()?);
     let size = window
         .inner_size()?
         .to_logical::<f64>(window.scale_factor()?);
@@ -281,6 +346,9 @@ fn current_place(window: &WebviewWindow) -> tauri::Result<Place> {
 }
 
 fn remember(app: &AppHandle, window: &WebviewWindow) {
+    if on_hyprland() {
+        return;
+    }
     let Some(mode) = mode(app) else { return };
     if window.is_minimized().unwrap_or(true) || !window.is_visible().unwrap_or(false) {
         return;
@@ -330,6 +398,12 @@ pub fn show(app: &AppHandle) {
     let Some(window) = main_window(app) else {
         return;
     };
+    if on_hyprland() {
+        let _ = window.show();
+        let _ = window.set_focus();
+        set_visible(app, true);
+        return;
+    }
     let mode = mode(app);
     let pinned = mode.is_some_and(|m| m.layer == Layer::Pinned);
     let _ = window.unminimize();
@@ -349,14 +423,19 @@ pub fn show(app: &AppHandle) {
         // Windows puts the taskbar button back whenever a window is shown.
         let _ = window.set_skip_taskbar(true);
     }
-    update_visibility(app, &window);
+    // Ignored above if the window was hidden, because it is not on screen yet.
+    #[cfg(target_os = "linux")]
+    later(&window, |window| {
+        let _ = window.set_focus();
+    });
+    set_visible(app, true);
 }
 
 fn hide(app: &AppHandle) {
     if let Some(window) = main_window(app) {
         remember(app, &window);
         let _ = window.hide();
-        update_visibility(app, &window);
+        set_visible(app, false);
     }
 }
 
@@ -365,9 +444,7 @@ pub fn toggle(app: &AppHandle) {
     let pinned = mode(app).is_some_and(|m| m.layer == Layer::Pinned);
     match main_window(app) {
         Some(w)
-            if !pinned
-                && w.is_visible().unwrap_or(false)
-                && !w.is_minimized().unwrap_or(false) =>
+            if !pinned && w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false) =>
         {
             hide(app)
         }
@@ -390,9 +467,13 @@ pub fn minimize_window(app: AppHandle) {
     }
 }
 
-/// Tells the page when it starts or stops being on screen, so the pond can rest.
 fn update_visibility(app: &AppHandle, window: &WebviewWindow) {
     let visible = window.is_visible().unwrap_or(true) && !window.is_minimized().unwrap_or(false);
+    set_visible(app, visible);
+}
+
+/// Tells the page when it starts or stops being on screen, so the pond can rest.
+fn set_visible(app: &AppHandle, visible: bool) {
     if with(app, |s| {
         std::mem::replace(&mut s.visible, visible) != visible
     }) == Some(true)
@@ -423,14 +504,28 @@ pub fn on_event(window: &Window, event: &WindowEvent) {
     let Some(window) = main_window(app) else {
         return;
     };
+    // A Mac sends nothing else when the window comes back from the Dock.
+    #[cfg(target_os = "macos")]
+    if matches!(event, WindowEvent::Focused(_)) {
+        update_visibility(app, &window);
+    }
     match event {
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             hide(app);
         }
+        _ if on_hyprland() => {
+            if matches!(event, WindowEvent::Resized(_) | WindowEvent::Focused(true)) {
+                update_visibility(app, &window);
+            }
+        }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
-            // The widget stays small, even after a double-click on its title bar.
-            if mode(app).is_some_and(|m| m.compact) && window.is_maximized().unwrap_or(false) {
+            // The widget stays small, even after a double-click on its title bar. A Mac does not
+            // enlarge it, and would answer unmaximize with a size of its own.
+            if !cfg!(target_os = "macos")
+                && mode(app).is_some_and(|m| m.compact)
+                && window.is_maximized().unwrap_or(false)
+            {
                 let _ = window.unmaximize();
                 return;
             }
@@ -500,6 +595,24 @@ mod tests {
         let (place, _) = fit(SAVED, &[small]);
         assert_eq!((place.x, place.y), (0, 0));
         assert!(place.width * small.scale <= 1366.0 && place.height * small.scale <= 728.0);
+    }
+
+    #[test]
+    fn mac_screens_with_different_scaling_do_not_overlap() {
+        let laptop = in_points(Area {
+            x: 0,
+            y: 0,
+            width: 3024,
+            height: 1890,
+            scale: 2.0,
+        });
+        let monitor = in_points(Area {
+            x: 1512,
+            scale: 1.0,
+            ..PRIMARY
+        });
+        let saved = Place { x: 1700, ..SAVED };
+        assert_eq!(fit(saved, &[laptop, monitor]).0, saved);
     }
 
     #[test]

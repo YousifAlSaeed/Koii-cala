@@ -63,6 +63,55 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: release-linux, path: out, if-no-files-found: error }
 
+  linux-buttons:
+    needs: linux
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: release-linux, path: out }
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y dbus-x11 imagemagick openbox xdotool xvfb ./out/Koi-Calendar.deb
+      - name: Press the title bar buttons
+        run: |
+          mkdir shots
+          cat > press.sh <<'SH'
+          openbox &
+          koi-calendar > shots/app.log 2>&1 &
+          timeout 180 bash scripts/check-buttons.sh shots
+          SH
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -e press.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshots-linux-buttons, path: shots }
+
+  linux-tiled:
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: release-linux, path: out }
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y dbus-x11 foot grim jq sway ./out/Koi-Calendar.deb
+      - name: Open the app in tiles, without its title bar
+        env: { WLR_BACKENDS: headless, WLR_RENDERER: pixman, WLR_LIBINPUT_NO_DEVICES: 1, LIBGL_ALWAYS_SOFTWARE: 1 }
+        run: |
+          mkdir shots
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          chmod 700 "$XDG_RUNTIME_DIR"
+          printf '%s\n' 'xwayland disable' 'output HEADLESS-1 resolution 1920x1080' 'default_border none' 'exec bash scripts/check-tiled.sh' > sway.conf
+          timeout 120 dbus-run-session -- sway -c sway.conf > shots/sway.log 2>&1 || true
+          cat shots/sizes.txt
+          test -f shots/ok
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshots-linux-tiled, path: shots }
+
   macos:
     runs-on: macos-latest
     timeout-minutes: 45
@@ -102,3 +151,22 @@ jobs:
         with: { name: screenshots-macos, path: shots }
       - uses: actions/upload-artifact@v7
         with: { name: release-macos, path: out, if-no-files-found: error }
+
+  macos-buttons:
+    needs: macos
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: release-macos, path: out }
+      - name: Press the title bar buttons
+        run: |
+          mkdir shots
+          hdiutil attach -nobrowse -mountpoint /tmp/koi out/Koi-Calendar.dmg
+          cp -R '/tmp/koi/Koi Calendar.app' /Applications/
+          open '/Applications/Koi Calendar.app'
+          bash scripts/check-buttons.sh shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshots-macos-buttons, path: shots }

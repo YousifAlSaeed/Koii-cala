@@ -4,8 +4,8 @@
 .sleep h2 { font-size: 20px; line-height: 32px; }
 .sleep-average { min-width: 0; margin-top: 5px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 13px; }
 
-.sleep-box { flex: 1; min-height: 0; display: flex; justify-content: center; }
-.sleep-dial { height: 100%; aspect-ratio: 200 / 116; border-radius: 100px 100px 12px 12px; touch-action: none; }
+.sleep-box { flex: 1; min-height: 0; display: flex; justify-content: center; container-type: size; }
+.sleep-dial { width: min(100cqw, 100cqh * 200 / 116); align-self: center; aspect-ratio: 200 / 116; border-radius: 100px 100px 12px 12px; touch-action: none; }
 .sleep-dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .sleep-track, .sleep-arc { fill: none; stroke-width: 15; cursor: pointer; }
 .sleep-track { stroke: var(--raised); }

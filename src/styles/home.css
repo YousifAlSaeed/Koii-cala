@@ -163,6 +163,11 @@
 .hob-empty-more { max-width: 46ch; color: var(--muted); font-size: 13px; }
 .hob-empty .home-btn { margin-top: 10px; }
 
+@container (max-width: 340px) {
+  .hob-count { position: absolute; clip-path: inset(50%); }
+  .hob-title { min-width: 0; }
+  .hob-also { overflow: hidden; text-overflow: ellipsis; }
+}
 @container (max-width: 260px) or (max-height: 190px) {
   .hob { padding: 8px 10px; gap: 6px; }
   .hob h2, .wat h2 { font-size: 16px; line-height: 28px; }
@@ -202,6 +207,7 @@
   position: fixed; inset: auto; margin: 0; width: min(290px, calc(100vw - 16px)); padding: 16px;
   border: 1px solid var(--edge); border-radius: var(--radius); background: var(--raised); color: var(--text);
   box-shadow: 0 14px 40px rgb(0 0 0 / 0.45);
+  max-height: calc(100vh - 16px); overflow-y: auto;
 }
 
 .wat-undo { position: absolute; left: calc(100% + 6px); top: 1px; color: var(--muted); }

@@ -7,7 +7,10 @@ use tauri::{
     AppHandle, Emitter, Manager, Wry,
 };
 
-use crate::window::{self, Layer};
+use crate::{
+    hyprland::on_hyprland,
+    window::{self, Layer},
+};
 
 struct Checks {
     layers: [(Layer, CheckMenuItem<Wry>); 3],
@@ -25,16 +28,22 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         widget: layer("widget", "Widget size")?,
     };
     let [normal, pinned, top] = &checks.layers;
-    let menu = Menu::with_items(
-        app,
-        &[
-            &MenuItem::with_id(app, "open", "Open", true, None::<&str>)?,
-            &Submenu::with_items(app, "Window mode", true, &[&normal.1, &pinned.1, &top.1])?,
-            &checks.widget,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?,
-        ],
-    )?;
+    let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let menu = if on_hyprland() {
+        Menu::with_items(app, &[&open, &quit])?
+    } else {
+        Menu::with_items(
+            app,
+            &[
+                &open,
+                &Submenu::with_items(app, "Window mode", true, &[&normal.1, &pinned.1, &top.1])?,
+                &checks.widget,
+                &PredefinedMenuItem::separator(app)?,
+                &quit,
+            ],
+        )?
+    };
     app.manage(checks);
 
     TrayIconBuilder::with_id("main")

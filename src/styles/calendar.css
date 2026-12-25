@@ -58,6 +58,12 @@
 }
 .cal-titles .cal-more { border-color: transparent; color: var(--muted); font-size: 11px; }
 
+@media (max-width: 700px) {
+  .cal { grid-template: minmax(330px, 1fr) minmax(260px, 0.8fr) / minmax(0, 1fr); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+  .cal-month { padding: 8px; }
+  .cal-head h1 { font-size: 18px; }
+}
+
 /* Selected day */
 .cal-side { display: flex; flex-direction: column; padding: 18px; }
 .day-head { padding-bottom: 14px; }

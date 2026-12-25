@@ -25,6 +25,7 @@
         "backgroundColor": "#141b24",
         "theme": "Dark",
         "dragDropEnabled": false,
+        "acceptFirstMouse": true,
         "backgroundThrottling": "disabled",
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,IntensiveWakeUpThrottling"
       }

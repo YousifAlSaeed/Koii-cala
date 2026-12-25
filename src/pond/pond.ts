@@ -270,6 +270,7 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
   start();
   applyCounts();
   garden.settle();
+  let scale: MediaQueryList | undefined;
   const observer = new ResizeObserver(() => {
     const unbaked = !garden.pads.length;
     fit();
@@ -283,6 +284,13 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
     observer.observe(host, { box: 'device-pixel-content-box' });
   } catch {
     observer.observe(host); // WebKit, on macOS and Linux, does not know that box
+    watchScale();
+  }
+  function watchScale() {
+    scale?.removeEventListener('change', watchScale);
+    if (scale) fit();
+    scale = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    scale.addEventListener('change', watchScale);
   }
 
   return {
@@ -310,6 +318,7 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
       halt();
       clearTimeout(bedTimer);
       observer.disconnect();
+      scale?.removeEventListener('change', watchScale);
       motion.removeEventListener('change', applyMotion);
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);

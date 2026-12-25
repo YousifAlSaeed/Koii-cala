@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod autostart;
+mod hyprland;
 #[cfg(target_os = "macos")]
 mod mac_menu;
 #[cfg(windows)]
@@ -16,7 +18,6 @@ use tauri_plugin_autostart::MacosLauncher;
 /// Called by the page once its pending changes are saved.
 #[tauri::command]
 fn quit(app: AppHandle) {
-    window::write_places(&app);
     app.exit(0);
 }
 
@@ -66,23 +67,29 @@ fn main() {
             updates::check_update,
             updates::install_update,
             user::user_name,
+            autostart::autostart_blocked,
+            hyprland::on_hyprland,
             quit
         ])
         .setup(|app| {
             #[cfg(windows)]
             portable::clean_up();
             window::setup(app.handle())?;
-            tray::setup(app.handle())?;
+            // The app works without a tray icon.
+            if let Err(err) = tray::setup(app.handle()) {
+                eprintln!("No tray icon: {err}");
+            }
             Ok(())
         })
         .on_window_event(window::on_event)
         .build(tauri::generate_context!())
         .expect("Koi Calendar could not start")
-        .run(|_app, _event| {
+        .run(|app, event| match event {
+            // Also when the system ends the app, as when signing out.
+            tauri::RunEvent::Exit => window::write_places(app),
             // A click on the Dock icon brings a hidden window back.
             #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen { .. } = _event {
-                window::show(_app);
-            }
+            tauri::RunEvent::Reopen { .. } => window::show(app),
+            _ => {}
         });
 }

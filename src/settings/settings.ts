@@ -1,4 +1,3 @@
-import './tray';
 import { version } from '../../package.json';
 import { formatTime } from '../calendar/format';
 import { today } from '../core/dates';
@@ -6,6 +5,7 @@ import { os, platform } from '../core/platform';
 import { clampCups, cupMl, getState, liters, subscribe, update, updateSettings } from '../core/store';
 import { MAX_CUPS, MAX_NAME, MIN_CUPS, type Mount, type PondQuality, type Settings, type WindowLayer } from '../core/types';
 import { openUpdates } from '../updates/updates';
+import { saveAndQuit } from './tray';
 
 /** What each system calls things. */
 const WORDS = {
@@ -73,14 +73,25 @@ const HTML = `
     </section>
 
     <section aria-labelledby="set-window"><h2 id="set-window">Window</h2>
+      <div class="set-own-window">
       ${choices('layer', 'Where the calendar sits', [
         ['normal', 'Normal window', 'Behaves like any other window.'],
         ['pinned', 'Pinned to desktop', WORDS.pinned],
         ['top', 'Always on top', 'Stays in front of your other windows.'],
       ])}
       ${toggle('set-compact', 'Widget size', 'Shrinks to a small pond, hobbies and water. Its top-right corner button brings the full window back.')}
+      </div>
       ${toggle('set-autostart', WORDS.autostart, 'Opens the calendar when you sign in.')}
       <p class="set-error" id="set-autostart-error" role="alert"></p>
+      ${
+        // Elsewhere there is always a tray icon or a menu bar to quit from.
+        os === 'linux'
+          ? `<div class="set-row">
+        <div class="set-text"><span>Quit</span><p>Closing the window only hides it, so reminders still reach you. Start the app again to bring it back.</p></div>
+        <button class="btn" id="set-quit">Quit Koi Calendar</button>
+      </div>`
+          : ''
+      }
     </section>
 
     <section aria-labelledby="set-pond"><h2 id="set-pond">Pond</h2>
@@ -241,6 +252,7 @@ export const mountSettings: Mount = (root) => {
     autostart.disabled = false;
   });
 
+  root.querySelector('#set-quit')?.addEventListener('click', () => void saveAndQuit());
   $('#set-open-updates').addEventListener('click', () => openUpdates(true));
   $('#set-test').addEventListener('click', async () => {
     try {

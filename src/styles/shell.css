@@ -16,6 +16,9 @@ nav button {
   border-radius: var(--radius-s); color: var(--muted); font-size: 11px;
   transition: background 0.15s, color 0.15s;
 }
+/* In a very low window. */
+nav { overflow: hidden auto; scrollbar-width: none; }
+nav button { flex: none; }
 nav svg { width: 24px; }
 nav button:hover { background: var(--surface); color: var(--text); }
 nav button[aria-current] { background: var(--raised); color: var(--text); }
@@ -34,8 +37,8 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
   /* How much of the forest shows before scrolling, so it is clear that there is more. */
   --peek: 46px;
   /* Half the page, as before the library: about a square. */
-  --square: calc(50cqh - var(--gap) / 2);
-  --rows: calc(100cqh - var(--peek) - 3 * var(--gap));
+  --square: max(230px, 50cqh - var(--gap) / 2);
+  --rows: max(480px, 100cqh - var(--peek) - 3 * var(--gap));
   width: 100cqw; display: grid; gap: var(--gap);
   grid-template: calc(var(--rows) * 0.34) calc(var(--rows) * 0.33) calc(var(--rows) * 0.33) var(--square) / minmax(0, 1.7fr) minmax(0, 1fr);
   grid-template-areas: 'pond pond' 'hobbies side' 'library side' 'forest side';
@@ -52,6 +55,23 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
 .sleep-panel { flex: none; height: max(190px, var(--square) * 0.57); }
 /* The same size as the water panel, whose column is 1 of 2.7 parts. */
 .forest-panel { grid-area: forest; width: calc((100cqw - var(--gap)) / 2.7); }
+
+/* A tiling desktop can make the window narrower than the app itself allows: one column. */
+@media (max-width: 700px) {
+  html:not(.compact) .home-grid {
+    grid-template: 170px 230px 230px 250px 230px 250px / minmax(0, 1fr);
+    grid-template-areas: 'pond' 'hobbies' 'water' 'library' 'sleep' 'forest';
+  }
+  html:not(.compact) .side { display: contents; }
+  html:not(.compact) :is(.water-panel, .sleep-panel) { height: auto; }
+  html:not(.compact) .sleep-panel { grid-area: sleep; }
+  html:not(.compact) .forest-panel { width: auto; }
+}
+
+/* Hyprland, which moves and closes windows itself. */
+.no-bar .titlebar, .no-bar .set-own-window { display: none; }
+.no-bar #app { grid-template: minmax(0, 1fr) / 76px minmax(0, 1fr); grid-template-areas: 'nav main'; }
+.no-bar :is(nav, main) { padding-top: 12px; }
 
 .compact #app { grid-template: 30px minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
 .compact nav, .compact .titlebar-name, .compact [data-act='max'], .compact [data-act='min'] { display: none; }

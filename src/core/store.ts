@@ -99,7 +99,8 @@ export function subscribe(fn: Listener): () => void {
 }
 
 function notify() {
-  for (const fn of [...listeners]) fn(state);
+  // One may remove another, as when a setting changes the page.
+  for (const fn of [...listeners]) if (listeners.has(fn)) fn(state);
 }
 
 let day = today();

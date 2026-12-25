@@ -26,6 +26,8 @@ export interface Platform {
   close(): void;
   applyWindow(layer: WindowLayer, compact: boolean): Promise<void>;
   setAutostart(on: boolean): Promise<void>;
+  /** Hyprland places and sizes the window itself, so there the title bar and the window choices go. */
+  onHyprland(): Promise<boolean>;
   /** What the user is called on this computer. Can be empty. */
   userName(): Promise<string>;
   /** Actual OS state, which the user may have changed outside the app. */
@@ -58,6 +60,8 @@ const browser: Platform = {
   applyWindow: async () => {},
   setAutostart: async () => {},
   getAutostart: async () => false,
+  // Add ?hyprland to the address to see the page without its title bar.
+  onHyprland: async () => new URLSearchParams(location.search).has('hyprland'),
   // A browser can't know it, so this stands in.
   userName: async () => 'username',
   notify: async (title, body) => console.info(`[notification] ${title}: ${body}`),
@@ -103,7 +107,8 @@ const desktop: Platform = {
   close: () => void invoke('hide_window'),
   applyWindow: (layer, compact) => invoke('apply_window', { layer, compact }),
   setAutostart: (on) => (on ? autostart.enable() : autostart.disable()),
-  getAutostart: () => autostart.isEnabled(),
+  getAutostart: async () => (await autostart.isEnabled()) && !(await invoke<boolean>('autostart_blocked')),
+  onHyprland: () => invoke('on_hyprland'),
   userName: () => invoke('user_name'),
   notify: async (title, body) => sendNotification({ title, body }),
   onVisibility: (fn) => void listen<boolean>('visibility', (e) => fn(e.payload)),

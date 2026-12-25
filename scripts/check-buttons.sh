@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Presses the title bar buttons of the running app, and checks that the window gets the size that belongs to each.
+# Used by build.yml on Linux (X11) and macOS. Pictures go to the folder given.
+set -euo pipefail
+shots=$1
+
+if [ "$(uname)" = Darwin ]; then
+  swiftc -O "$(dirname "$0")/mac-window.swift" -o /tmp/mac-window
+  bounds() { /tmp/mac-window bounds; }
+  click() { /tmp/mac-window click "$1" "$2"; }
+  picture() { screencapture -x "$shots/$1.png"; }
+  reopen() { open '/Applications/Koi Calendar.app'; }
+else
+  bounds() {
+    local id
+    id=$(xdotool search --onlyvisible --name '^Koi Calendar$' 2>/dev/null | tail -1)
+    [ -n "$id" ] || return 1
+    xdotool getwindowgeometry --shell "$id" | awk -F= '{v[$1]=$2} END {print v["X"], v["Y"], v["WIDTH"], v["HEIGHT"]}'
+  }
+  click() { xdotool mousemove "$1" "$2" sleep 0.2 click 1; }
+  picture() { import -window root "$shots/$1.png"; }
+  reopen() { koi-calendar > /dev/null 2>&1 & }
+fi
+
+# press <middle of the button, from the right edge> <and from the top>
+press() {
+  read -r x y w _ < <(bounds)
+  click $((x + w - $1)) $((y + $2))
+}
+
+# Must reach the size, and still have it a moment later.
+expect() {
+  local name=$1 width=$2 height=$3 w=0 h=0
+  for _ in $(seq 40); do
+    read -r _ _ w h < <(bounds || echo 0 0 0 0) || true
+    if near "$w" "$width" && near "$h" "$height"; then
+      sleep 1.5
+      read -r _ _ w h < <(bounds || echo 0 0 0 0) || true
+      picture "$name"
+      if near "$w" "$width" && near "$h" "$height"; then
+        echo "ok: $name ${w}x$h"
+        return
+      fi
+      break
+    fi
+    sleep 0.25
+  done
+  picture "$name"
+  echo "FAILED: $name is ${w}x$h, not ${width}x$height"
+  exit 1
+}
+near() { local d=$(($1 - $2)); [ "${d#-}" -le 4 ]; }
+
+until bounds > /dev/null; do sleep 0.5; done
+sleep 3
+read -r _ _ width height < <(bounds)
+echo "starts at ${width}x$height"
+
+press 147 18; expect 1-widget 400 460
+press 63 15; expect 2-full-again "$width" "$height"
+
+press 63 18
+sleep 2
+read -r _ _ big_width big_height < <(bounds)
+[ "$big_width" -gt "$width" ] || { picture 3-maximized; echo "FAILED: did not maximize"; exit 1; }
+expect 3-maximized "$big_width" "$big_height"
+press 147 18; expect 4-widget-from-maximized 400 460
+press 63 15; expect 5-maximized-again "$big_width" "$big_height"
+press 63 18; expect 6-normal-size-kept "$width" "$height"
+
+press 21 18
+for _ in $(seq 20); do bounds > /dev/null || break; sleep 0.25; done
+if bounds > /dev/null; then echo "FAILED: did not hide"; exit 1; fi
+reopen
+expect 7-reopened "$width" "$height"
