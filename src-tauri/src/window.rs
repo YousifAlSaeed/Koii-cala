@@ -179,6 +179,9 @@ fn place(app: &AppHandle, window: &WebviewWindow, compact: bool) -> tauri::Resul
     // Position first: moving to a screen with other scaling resizes the window.
     window.set_position(PhysicalPosition::new(place.x, place.y))?;
     window.set_size(LogicalSize::new(place.width, place.height))?;
+    // A Mac window keeps its bottom edge in place when resized, so its top has moved.
+    #[cfg(target_os = "macos")]
+    window.set_position(PhysicalPosition::new(place.x, place.y))?;
     window.set_maximizable(!compact)?;
     if !compact && places.maximized {
         window.maximize()?;
