@@ -1,4 +1,9 @@
 {
+  "0.1.3": [
+    "A forest: a tree that grows as you keep up your hobbies, from a sprout to green leaves to sakura.",
+    "A sleep tracker: slide to the hours you slept, for each day of the week. The goal is 8 hours.",
+    "The pond greets you by name, by the time of day."
+  ],
   "0.1.2": [
     "Koi Calendar now runs on macOS and Linux too.",
     "A library: two shelves for your books, with the page you're on and what's up next.",
