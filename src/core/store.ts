@@ -1,12 +1,13 @@
 import { today } from './dates';
 import { platform } from './platform';
-import { MAX_CUPS, MIN_CUPS, type AppState, type Settings } from './types';
+import { MAX_CUPS, MAX_ML, MIN_CUPS, MIN_ML, STEP_ML, USUAL_ML, type AppState, type Settings } from './types';
 
 export function defaultState(): AppState {
   return {
     version: 1,
     settings: {
       cupsGoal: 8,
+      waterMl: USUAL_ML,
       windowLayer: 'normal',
       compact: false,
       quality: 'balanced',
@@ -27,6 +28,15 @@ export function defaultState(): AppState {
 export const clampCups = (n: number) =>
   Math.min(MAX_CUPS, Math.max(MIN_CUPS, Math.round(Number.isFinite(n) ? n : MIN_CUPS)));
 
+export const clampMl = (n: number) =>
+  Number.isFinite(n) ? Math.min(MAX_ML, Math.max(MIN_ML, Math.round(n / STEP_ML) * STEP_ML)) : USUAL_ML;
+
+/** Size of one cup, to the nearest 5 ml. */
+export const cupMl = (s: Pick<Settings, 'cupsGoal' | 'waterMl'>) => Math.round(s.waterMl / s.cupsGoal / 5) * 5;
+
+/** 2250 becomes "2.25 L". */
+export const liters = (ml: number) => `${Number((ml / 1000).toFixed(2))} L`;
+
 type Listener = (state: Readonly<AppState>) => void;
 
 let state = defaultState();
@@ -44,6 +54,7 @@ export async function loadState(): Promise<void> {
     const base = defaultState();
     state = { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
     state.settings.cupsGoal = clampCups(state.settings.cupsGoal);
+    state.settings.waterMl = clampMl(state.settings.waterMl);
   }
   writable = true;
 }
@@ -64,6 +75,7 @@ export const updateSettings = (patch: Partial<Settings>) =>
   update((s) => {
     Object.assign(s.settings, patch);
     s.settings.cupsGoal = clampCups(s.settings.cupsGoal);
+    s.settings.waterMl = clampMl(s.settings.waterMl);
     const water = s.water[today()];
     if (water) water.goal = s.settings.cupsGoal;
   });

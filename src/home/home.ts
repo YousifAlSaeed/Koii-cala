@@ -5,6 +5,7 @@ import { getState, subscribe } from '../core/store';
 import type { Mount } from '../core/types';
 import { createPond } from '../pond/pond';
 import { mountHobbies } from './hobbies';
+import { mountStats } from './stats';
 import { mountWater } from './water';
 
 let visible = true;
@@ -29,6 +30,7 @@ export const mountHome: Mount = (root) => {
   onVisible = (v) => pond.setRunning(v);
 
   const off = [
+    mountStats(pondEl),
     mountHobbies(hobbiesEl),
     mountWater(waterEl),
     subscribe((s) => {

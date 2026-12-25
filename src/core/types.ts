@@ -7,6 +7,8 @@ export type PondQuality = 'eco' | 'balanced' | 'high';
 export interface Settings {
   /** Cups that add up to a full day of water. Never below MIN_CUPS. */
   cupsGoal: number;
+  /** Water to drink in a day, in milliliters. One cup is this divided by cupsGoal. */
+  waterMl: number;
   /** normal = regular window, pinned = stays behind other windows, top = always above. */
   windowLayer: WindowLayer;
   /** Small desktop widget layout. Independent of windowLayer. */
@@ -26,6 +28,8 @@ export interface Hobby {
   id: string;
   name: string;
   createdOn: DateKey;
+  /** Which color its card has. Without one, colors go round in the order hobbies were added. */
+  color?: number;
   /** Removed hobbies are archived, so past days keep their XP. */
   archived: boolean;
 }
@@ -75,3 +79,7 @@ export type Mount = (root: HTMLElement) => () => void;
 
 export const MIN_CUPS = 5;
 export const MAX_CUPS = 30;
+export const USUAL_ML = 2000;
+export const MIN_ML = 1000;
+export const MAX_ML = 5000;
+export const STEP_ML = 250;

@@ -3,7 +3,7 @@ import { version } from '../../package.json';
 import { formatTime } from '../calendar/format';
 import { today } from '../core/dates';
 import { platform } from '../core/platform';
-import { clampCups, getState, subscribe, update, updateSettings } from '../core/store';
+import { clampCups, cupMl, getState, liters, subscribe, update, updateSettings } from '../core/store';
 import { MAX_CUPS, MIN_CUPS, type Mount, type PondQuality, type Settings, type WindowLayer } from '../core/types';
 import { openUpdates } from '../updates/updates';
 
@@ -58,7 +58,7 @@ const HTML = `
       ${row(
         'set-cups',
         'Cups a day',
-        `How many of your cups make about 2 liters. From ${MIN_CUPS} to ${MAX_CUPS}.`,
+        '',
         `<div class="stepper">
           <button class="icon-btn" data-step="-1" aria-label="One cup less">&minus;</button>
           <input id="set-cups" type="number" min="${MIN_CUPS}" max="${MAX_CUPS}" aria-describedby="set-cups-hint" />
@@ -121,6 +121,7 @@ export const mountSettings: Mount = (root) => {
     $('#set-water-reminders').checked = s.waterReminders;
     $('#set-event-reminders').checked = s.eventReminders;
     cups.value = String(s.cupsGoal);
+    $<HTMLElement>('#set-cups-hint').textContent = `For ${liters(s.waterMl)} a day, each cup is about ${cupMl(s)} ml. The button on the Water panel changes the liters.`;
     $<HTMLButtonElement>('[data-step="-1"]').disabled = s.cupsGoal <= MIN_CUPS;
     $<HTMLButtonElement>('[data-step="1"]').disabled = s.cupsGoal >= MAX_CUPS;
     from.value = String(s.dayStartHour);

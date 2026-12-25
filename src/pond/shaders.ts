@@ -43,7 +43,7 @@ layout(std140) uniform Light {
 const float CAM = 2.1;
 vec2 lampAt(float i) {
   float w = 6.28318 * uWorld.z / 5000.;   // whole turns per time loop
-  vec2 home = i < .5 ? vec2(.29, .935) : vec2(.66, .17);
+  vec2 home = i < .5 ? vec2(.43, .16) : vec2(.66, .17);   // low, so the moon has the top to itself
   return home * uWorld.xy + vec2(sin(w * 190. + i * 2.) * .035, cos(w * 145. + i * 4.) * .022);
 }
 vec3 lantern(vec2 p) {
@@ -605,7 +605,8 @@ void main() {
   float lily = texture(uShadow, vUv).r;
   col = mix(col, mirror, fresnel * (1. - lily * .5));
 
-  vec2 toDisc = s - mix(uDisc.xy, vec2(uWorld.x * 0.265, uWorld.y * .40) / CAM, uKey.w) - (breeze * 1.4 + ripple * 1.2) * uKey.w;
+  // The moon stays in open water, clear of the branches, the pads and the level in the corner.
+  vec2 toDisc = s - mix(uDisc.xy, vec2(uWorld.x * -.205, uWorld.y * .40) / CAM, uKey.w) - (breeze * 1.4 + ripple * 1.2) * uKey.w;
   float moon = uKey.w;
   float d = length(toDisc);
   float sun = exp(-d * d * 30.) * .08;

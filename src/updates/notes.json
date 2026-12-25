@@ -1,4 +1,11 @@
 {
+  "0.1.1": [
+    "Hobbies are cards now. Click one and it lights up. Its pencil lets you choose the color.",
+    "A plus button adds hobbies, next to a line of circles that fill in as you finish them.",
+    "A jar pours each cup of water into your glass.",
+    "Water settings: choose your liters and cups for the day. 2 liters is the usual.",
+    "Your level, XP and streak now sit in the top right corner of the pond."
+  ],
   "0.1.0": [
     "The first release: hobbies, water, a calendar and a living koi pond.",
     "A cherry blossom pond with painted koi, lily pads in a zigzag and calm ripples.",

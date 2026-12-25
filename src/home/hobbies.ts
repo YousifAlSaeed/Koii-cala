@@ -1,7 +1,8 @@
 import { today } from '../core/dates';
-import { getProgress, nextLevelAdds } from '../core/progression';
+import { getProgress, XP_PER_HOBBY } from '../core/progression';
 import { getState, subscribe, update } from '../core/store';
 import type { Hobby, Mount } from '../core/types';
+import { anchorPopup } from './popup';
 
 const NOTICE_MS = 8000;
 const MURKY = 0.4;
@@ -9,12 +10,20 @@ const MURKY = 0.4;
 const icon = (path: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 
+const PLUS = icon('<path d="M12 5v14M5 12h14"/>');
 const PENCIL = icon('<path d="m5 19 1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L9 18l-4 1Z"/>');
-const CHECK = icon('<path class="hob-tick" d="m6.5 12.5 4 4 7.5-9"/>');
+
+/** In the order of the .tint-0, .tint-1… styles. */
+const COLORS = ['Pink', 'Gold', 'Green', 'Purple', 'Blue', 'Coral'];
+/** The chosen color, or the next in turn. Removed hobbies stay in the list, so nobody's color shifts. */
+const tintOf = (hobby: Hobby) => {
+  const n = hobby.color ?? getState().hobbies.findIndex((h) => h.id === hobby.id);
+  return COLORS[n] ? n : Math.max(0, n) % COLORS.length || 0;
+};
 
 interface Item {
   el: HTMLLIElement;
-  render(hobby: Hobby, done: boolean): void;
+  render(hobby: Hobby, done: boolean, worth: number): void;
   focus(): void;
   /** Brief "+12 XP" on the button. */
   celebrate(text: string): void;
@@ -31,18 +40,15 @@ export const mountHobbies: Mount = (root) => {
       <header class="hob-head">
         <h2>Hobbies</h2>
         <span class="hob-count"></span>
-        <span class="hob-streak"></span>
+        <span class="hob-line" aria-hidden="true"></span>
+        <button type="button" class="panel-icon panel-open" popovertarget="hob-add" title="Add a hobby" aria-label="Add a hobby">${PLUS}</button>
       </header>
-      <div class="hob-level">
-        <span class="hob-level-name"></span>
-        <div class="hob-bar" role="progressbar" aria-label="XP to next level" aria-valuemin="0"><i></i></div>
-        <span class="hob-xp"></span>
-        <p class="hob-next"></p>
-      </div>
+      <p class="hob-murky" hidden>The pond is getting murky. A few steady days will clear it.</p>
       <div class="hob-scroll">
         <div class="hob-empty">
           <p>What do you enjoy doing?</p>
           <p class="hob-empty-more">Add a hobby and click it on the days you do it. That earns XP, and XP brings new life to your pond.</p>
+          <button type="button" class="home-btn" popovertarget="hob-add">Add a hobby</button>
         </div>
         <ul class="hob-list" aria-label="Your hobbies"></ul>
       </div>
@@ -50,9 +56,13 @@ export const mountHobbies: Mount = (root) => {
         <span role="status" dir="auto"></span>
         <button type="button" class="home-btn">Undo</button>
       </div>
-      <form class="hob-add">
-        <input type="text" maxlength="60" dir="auto" autocomplete="off" placeholder="Add a hobby" aria-label="New hobby" />
-        <button class="home-btn">Add</button>
+      <form class="hob-add panel-popup" id="hob-add" popover role="dialog" aria-label="Add a hobby">
+        <label for="hob-new">What hobby do you want to add?</label>
+        <div class="hob-add-row">
+          <input id="hob-new" type="text" maxlength="60" dir="auto" autocomplete="off" autofocus placeholder="For example, drawing" />
+          <button class="home-btn">Add</button>
+        </div>
+        <p class="hob-add-error" role="status"></p>
       </form>
       <span class="sr-only" role="status"></span>
     </div>`;
@@ -60,14 +70,20 @@ export const mountHobbies: Mount = (root) => {
   const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
   const panel = $('.hob');
   const list = $('.hob-list');
-  const bar = $('.hob-bar');
-  const barFill = $('.hob-bar i');
   const noticeEl = $('.hob-notice');
   const noticeText = $('.hob-notice span');
   const undoBtn = $('.hob-notice button');
   const form = $<HTMLFormElement>('.hob-add');
   const input = $<HTMLInputElement>('.hob-add input');
   const announcer = $('.sr-only');
+  const line = $('.hob-line');
+  const addError = $('.hob-add-error');
+  const unanchor = anchorPopup(form, $('.panel-open'));
+  form.addEventListener('beforetoggle', () => {
+    input.value = '';
+    addError.textContent = '';
+  });
+  input.addEventListener('input', () => (addError.textContent = ''));
 
   const items = new Map<string, Item>();
 
@@ -140,16 +156,19 @@ export const mountHobbies: Mount = (root) => {
     // A renamed hobby can share its name with a removed one; the visible one counts first.
     const twins = getState().hobbies.filter((h) => sameName(h.name, name));
     const twin = twins.find((h) => !h.archived) ?? twins[0];
-    if (twin && !twin.archived) return showNotice(`${twin.name} is already on your list`);
+    if (twin && !twin.archived) {
+      addError.textContent = `${twin.name} is already on your list`;
+      return input.select();
+    }
 
     hideNotice();
-    input.value = '';
     // Adding a removed hobby again brings the old one back, so it can't be counted twice in a day.
     const id = twin?.id ?? crypto.randomUUID();
     if (twin) setArchived(id, false);
     else update((s) => s.hobbies.push({ id, name, createdOn: today(), archived: false }));
+    form.hidePopover();
     items.get(id)?.el.scrollIntoView({ block: 'nearest' });
-    input.focus();
+    items.get(id)?.focus();
   });
 
   // --- One hobby ---
@@ -158,13 +177,17 @@ export const mountHobbies: Mount = (root) => {
     el.innerHTML = `
       <div class="hob-row">
         <button type="button" class="hob-toggle" aria-pressed="false">
-          <span class="hob-check">${CHECK}</span>
+          <span class="hob-emblem"></span>
           <span class="hob-name" dir="auto"></span>
+          <span class="hob-state"></span>
         </button>
         <button type="button" class="hob-edit">${PENCIL}</button>
       </div>
       <form class="hob-editor" hidden>
         <input type="text" maxlength="60" dir="auto" autocomplete="off" aria-label="Hobby name" />
+        <div class="hob-colors" role="radiogroup" aria-label="Color">${COLORS.map(
+          (color, i) => `<input type="radio" name="color-${id}" value="${i}" class="tint-${i}" aria-label="${color}" title="${color}" />`,
+        ).join('')}</div>
         <button type="submit" class="home-btn">Save</button>
         <button type="button" class="home-btn hob-remove">Remove</button>
       </form>`;
@@ -172,9 +195,11 @@ export const mountHobbies: Mount = (root) => {
     const row = q('.hob-row');
     const toggleBtn = q('.hob-toggle');
     const label = q('.hob-name');
+    const status = q('.hob-state');
     const editBtn = q('.hob-edit');
     const editor = q<HTMLFormElement>('.hob-editor');
     const field = q<HTMLInputElement>('.hob-editor input');
+    const swatches = el.querySelectorAll<HTMLInputElement>('.hob-colors input');
     let name = '';
 
     function setEditing(on: boolean) {
@@ -195,7 +220,7 @@ export const mountHobbies: Mount = (root) => {
     }
 
     toggleBtn.addEventListener('click', () => toggle(id));
-    // Holding Enter would otherwise tick and untick over and over.
+    // Holding Enter would otherwise light and unlight it over and over.
     toggleBtn.addEventListener('keydown', (e) => e.repeat && e.key === 'Enter' && e.preventDefault());
     editBtn.addEventListener('click', () => {
       field.value = name;
@@ -217,6 +242,14 @@ export const mountHobbies: Mount = (root) => {
       // Clicking elsewhere keeps the new name; switching to another window leaves the editor open.
       if (document.hasFocus() && !editor.contains(e.relatedTarget as Node | null)) save();
     });
+    // A color shows at once, on the card and on the line.
+    q('.hob-colors').addEventListener('change', (e) => {
+      const color = Number((e.target as HTMLInputElement).value);
+      update((s) => {
+        const hobby = s.hobbies.find((h) => h.id === id);
+        if (hobby) hobby.color = color;
+      });
+    });
     q('.hob-remove').addEventListener('click', () => {
       setEditing(false);
       remove(id, name);
@@ -225,14 +258,18 @@ export const mountHobbies: Mount = (root) => {
     return {
       el,
       focus: () => toggleBtn.focus(),
-      render(hobby, done) {
+      render(hobby, done, worth) {
         if (hobby.name !== name) {
           name = hobby.name;
           label.textContent = name;
           editBtn.setAttribute('aria-label', `Edit ${name}`);
-          editBtn.title = 'Rename or remove';
+          editBtn.title = 'Rename, change color or remove';
         }
+        const tint = tintOf(hobby);
+        el.className = `hob-card tint-${tint}`;
+        swatches[tint].checked = true;
         toggleBtn.setAttribute('aria-pressed', String(done));
+        status.textContent = done ? 'Done today' : `+${worth} XP`;
         if (!done) toggleBtn.querySelector('.hob-gain')?.remove();
       },
       celebrate(text) {
@@ -252,6 +289,9 @@ export const mountHobbies: Mount = (root) => {
     const hobbies = active();
     const doneToday = new Set(state.hobbyLog[today()] ?? []);
 
+    const progress = getProgress(state, today());
+    const worth = Math.round(XP_PER_HOBBY * progress.multiplier);
+
     const ids = new Set(hobbies.map((h) => h.id));
     for (const [id, item] of items) {
       if (ids.has(id)) continue;
@@ -261,36 +301,32 @@ export const mountHobbies: Mount = (root) => {
     hobbies.forEach((hobby, i) => {
       let item = items.get(hobby.id);
       if (!item) items.set(hobby.id, (item = createItem(hobby.id)));
-      item.render(hobby, doneToday.has(hobby.id));
+      item.render(hobby, doneToday.has(hobby.id), worth);
       if (list.children[i] !== item.el) list.insertBefore(item.el, list.children[i] ?? null);
     });
     panel.classList.toggle('is-empty', !hobbies.length);
 
+    // One circle per card, in the same order and color.
+    line.style.setProperty('--count', String(Math.max(1, hobbies.length)));
+    while (line.children.length > hobbies.length) line.lastChild!.remove();
+    while (line.children.length < hobbies.length) line.append(document.createElement('i'));
+    hobbies.forEach((hobby, i) => {
+      const dot = line.children[i] as HTMLElement;
+      dot.className = `tint-${tintOf(hobby)}${doneToday.has(hobby.id) ? ' is-done' : ''}`;
+      dot.title = hobby.name;
+    });
+
     const done = hobbies.filter((h) => doneToday.has(h.id)).length;
     $('.hob-count').textContent = hobbies.length ? `${done} of ${hobbies.length} today` : '';
 
-    const p = getProgress(state, today());
-    const bonus = p.multiplier > 1 ? `, ${Number(p.multiplier.toFixed(1))}x XP` : '';
-    $('.hob-streak').textContent = p.streak ? `${p.streak}-day streak${bonus}` : '';
-    $('.hob-level-name').textContent = `Level ${p.level}`;
-    $('.hob-xp').textContent = `${p.levelXp} of ${p.levelSize} XP`;
-    bar.setAttribute('aria-valuemax', String(p.levelSize));
-    bar.setAttribute('aria-valuenow', String(p.levelXp));
-    barFill.style.transform = `scaleX(${p.levelXp / p.levelSize})`;
-
-    const adds = nextLevelAdds(p.level);
-    $('.hob-next').textContent =
-      p.clarity < MURKY
-        ? 'The pond is getting murky. A few steady days will clear it.'
-        : adds
-          ? `Level ${p.level + 1} brings ${adds}`
-          : 'Your pond is in full bloom';
+    $('.hob-murky').hidden = progress.clarity >= MURKY;
   }
 
   render();
   const off = subscribe(render);
   return () => {
     off();
+    unanchor();
     clearTimeout(noticeTimer);
     root.replaceChildren();
   };

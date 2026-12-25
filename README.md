@@ -2,7 +2,7 @@
 
 A calendar for your Windows desktop with a living koi pond. Do your hobbies, drink your water, and the pond grows with you.
 
-![The cherry blossom pond by day, with hobbies and the water glass below](docs/pond.jpg)
+![The cherry blossom pond at sunset, with hobby cards and a jar filling the water glass below](docs/pond.jpg)
 
 ## Get it
 
@@ -18,8 +18,8 @@ You only download it once. After that, press **Updates** in the app to get new v
 ## What it does
 
 - **Koi pond.** A cherry blossom pond. The water ripples when your mouse touches it, and the koi react. The light follows your PC's clock through morning, sunset and moonlight.
-- **Hobbies.** Add your hobbies and click one on the days you do it. Each earns XP, and daily streaks earn up to double. Levels bring more koi, lily pads, lotus, petals and fireflies. Miss some days and the water slowly turns murky, but you never lose XP or anything in the pond.
-- **Water.** Choose how many cups make a full day (5 or more). One click on the glass is one cup.
+- **Hobbies.** Each hobby is a card. Click it on the days you do it, and it lights up in the color you choose. Each earns XP, and daily streaks earn up to double. Levels bring more koi, lily pads, lotus, petals and fireflies. Miss some days and the water slowly turns murky, but you never lose XP or anything in the pond.
+- **Water.** Choose how many liters you want in a day (2 is the usual) and how many cups to drink them in. One click on the glass is one cup.
 - **Calendar.** A month view for your plans, with reminders. It also shows which days you did your hobbies and reached your water goal.
 - **Window modes.** Normal, pinned to the desktop or always on top, each in full or widget size. Closing the window keeps the app in the tray, where the pond stops drawing.
 
