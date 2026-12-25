@@ -1,0 +1,44 @@
+/* Asagi koi: slate-indigo back, pale belly. One colour, one meaning. */
+:root {
+  color-scheme: dark;
+  --ground: #141b24;      /* window */
+  --surface: #1c2632;     /* panels */
+  --raised: #273444;      /* controls, hover */
+  --edge: #3a4b5e;        /* control outlines */
+  --text: #eceae2;
+  --muted: #a3b0bd;       /* 6.9:1 on surface */
+  --lily: #a4c26a;        /* hobby done, growth */
+  --lily-ink: #17200b;
+  --water: #7fb6d8;       /* water intake */
+  --hi: #f0855a;          /* kohaku orange: today / now only */
+  --danger: #f29a93;
+
+  --display: 'Shippori Mincho', Georgia, serif;
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+
+  --radius: 14px;
+  --radius-s: 8px;
+  --gap: 12px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body {
+  background: var(--ground);
+  color: var(--text);
+  font: 14px/1.45 var(--ui);
+  overflow: hidden;
+  user-select: none;
+}
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--display); font-weight: 500; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; }
+input, textarea { user-select: text; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

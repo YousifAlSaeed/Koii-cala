@@ -1,0 +1,43 @@
+#app {
+  display: grid;
+  grid-template: 36px minmax(0, 1fr) / 76px minmax(0, 1fr);
+  grid-template-areas: 'bar bar' 'nav main';
+}
+.titlebar { grid-area: bar; display: flex; align-items: center; justify-content: space-between; padding-left: 16px; }
+.titlebar-name { color: var(--muted); font-size: 12px; }
+.titlebar-controls { display: flex; height: 100%; }
+.titlebar-controls button { width: 42px; display: grid; place-items: center; color: var(--muted); }
+.titlebar-controls button:hover { background: var(--raised); color: var(--text); }
+.titlebar-controls svg { width: 16px; }
+
+nav { grid-area: nav; display: flex; flex-direction: column; gap: 6px; padding: 4px 8px 12px; }
+nav button {
+  display: grid; justify-items: center; gap: 3px; padding: 9px 0 7px;
+  border-radius: var(--radius-s); color: var(--muted); font-size: 11px;
+  transition: background 0.15s, color 0.15s;
+}
+nav svg { width: 24px; }
+nav button:hover { background: var(--surface); color: var(--text); }
+nav button[aria-current] { background: var(--raised); color: var(--text); }
+nav button:last-child { margin-top: auto; }
+
+main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; overflow: hidden; }
+.panel { position: relative; min-width: 0; min-height: 0; border-radius: var(--radius); background: var(--surface); overflow: hidden; container-type: size; }
+
+/* The sketch: pond across the top, hobbies bottom-left, water bottom-right. */
+.home {
+  height: 100%; display: grid; gap: var(--gap);
+  grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-areas: 'pond pond' 'hobbies water';
+}
+.pond-panel { grid-area: pond; }
+.hobbies-panel { grid-area: hobbies; }
+.water-panel { grid-area: water; }
+
+.compact #app { grid-template: 30px minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
+.compact nav, .compact .titlebar-name, .compact [data-act='max'], .compact [data-act='min'] { display: none; }
+.compact .titlebar { justify-content: flex-end; }
+.compact main { padding: 0 8px 8px; }
+.compact .home { gap: 8px; grid-template: minmax(0, 1fr) minmax(0, 1.1fr) / minmax(0, 1.35fr) minmax(0, 1fr); }
+
+.load-error { grid-column: 1 / -1; grid-row: 1 / -1; margin: auto; max-width: 42ch; text-align: center; }

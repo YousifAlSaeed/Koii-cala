@@ -1,0 +1,77 @@
+/** Local calendar day, always "YYYY-MM-DD" in the PC's own time zone. */
+export type DateKey = string;
+
+export type WindowLayer = 'normal' | 'pinned' | 'top';
+export type PondQuality = 'eco' | 'balanced' | 'high';
+
+export interface Settings {
+  /** Cups that add up to a full day of water. Never below MIN_CUPS. */
+  cupsGoal: number;
+  /** normal = regular window, pinned = stays behind other windows, top = always above. */
+  windowLayer: WindowLayer;
+  /** Small desktop widget layout. Independent of windowLayer. */
+  compact: boolean;
+  quality: PondQuality;
+  waterReminders: boolean;
+  /** Waking hours used to judge whether the day's water is on pace, 0-23. */
+  dayStartHour: number;
+  dayEndHour: number;
+  eventReminders: boolean;
+  autostart: boolean;
+  /** 0 = Sunday, 1 = Monday, 6 = Saturday */
+  weekStart: 0 | 1 | 6;
+}
+
+export interface Hobby {
+  id: string;
+  name: string;
+  createdOn: DateKey;
+  /** Removed hobbies are archived, so past days keep their XP. */
+  archived: boolean;
+}
+
+export interface WaterDay {
+  cups: number;
+  /** Goal on that day, so changing the goal does not rewrite history. */
+  goal: number;
+}
+
+export interface CalEvent {
+  id: string;
+  title: string;
+  date: DateKey;
+  /** "HH:MM" 24h, or null for all-day. */
+  time: string | null;
+  notes: string;
+  /** Minutes before `time`; null = no reminder. All-day events are reminded at 09:00. */
+  remindBefore: number | null;
+}
+
+export interface AppState {
+  version: 1;
+  settings: Settings;
+  hobbies: Hobby[];
+  /** Hobby ids completed on each day. XP and streaks are derived from this. */
+  hobbyLog: Record<DateKey, string[]>;
+  water: Record<DateKey, WaterDay>;
+  events: CalEvent[];
+}
+
+/** Everything the pond renderer needs to know. Derived in core/progression.ts. */
+export interface PondLook {
+  level: number;
+  /** 0 = murky and neglected, 1 = crystal clear. */
+  clarity: number;
+  koi: number;
+  lilyPads: number;
+  lotus: number;
+  /** 0-1 density of ambient extras. */
+  petals: number;
+  fireflies: number;
+}
+
+/** Every screen or panel: fills `root`, returns a cleanup function. */
+export type Mount = (root: HTMLElement) => () => void;
+
+export const MIN_CUPS = 5;
+export const MAX_CUPS = 30;
