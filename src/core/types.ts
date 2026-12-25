@@ -9,6 +9,8 @@ export interface Settings {
   cupsGoal: number;
   /** Water to drink in a day, in milliliters. One cup is this divided by cupsGoal. */
   waterMl: number;
+  /** Books to finish in a year. */
+  bookGoal: number;
   /** normal = regular window, pinned = stays behind other windows, top = always above. */
   windowLayer: WindowLayer;
   /** Small desktop widget layout. Independent of windowLayer. */
@@ -40,6 +42,20 @@ export interface WaterDay {
   goal: number;
 }
 
+export interface Book {
+  id: string;
+  title: string;
+  /** Can be empty. */
+  author: string;
+  pages: number;
+  /** The page the reader is on, 0 before they start. */
+  page: number;
+  color: number;
+  shelf: 'next' | 'reading' | 'finished';
+  /** Only on finished books. */
+  finishedOn?: DateKey;
+}
+
 export interface CalEvent {
   id: string;
   title: string;
@@ -59,6 +75,8 @@ export interface AppState {
   hobbyLog: Record<DateKey, string[]>;
   water: Record<DateKey, WaterDay>;
   events: CalEvent[];
+  /** In the order they reached their shelf. */
+  books: Book[];
 }
 
 /** Everything the pond renderer needs to know. Derived in core/progression.ts. */
@@ -83,3 +101,5 @@ export const USUAL_ML = 2000;
 export const MIN_ML = 1000;
 export const MAX_ML = 5000;
 export const STEP_ML = 250;
+export const USUAL_BOOK_GOAL = 24;
+export const MAX_BOOK_GOAL = 999;

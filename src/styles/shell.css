@@ -24,19 +24,26 @@ nav [data-act='updates'] { margin-top: auto; }
 main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; overflow: hidden; }
 .panel { position: relative; min-width: 0; min-height: 0; border-radius: var(--radius); background: var(--surface); overflow: hidden; container-type: size; }
 
-/* The sketch: pond across the top, hobbies bottom-left, water bottom-right. */
+/* Pond across the top. Under it hobbies and the library, the same size, with water beside them. */
 .home {
-  height: 100%; display: grid; gap: var(--gap);
-  grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1.7fr) minmax(0, 1fr);
-  grid-template-areas: 'pond pond' 'hobbies water';
+  position: relative; height: 100%; display: grid; gap: var(--gap);
+  grid-template: minmax(0, 1fr) minmax(0, 0.97fr) minmax(0, 0.97fr) / minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-areas: 'pond pond' 'hobbies water' 'library water';
+}
+/* In a low window the pond gives way, so the library keeps both its shelves. */
+@media (max-height: 700px) {
+  .home { grid-template-rows: minmax(0, 0.62fr) minmax(0, 1fr) minmax(0, 1fr); }
 }
 .pond-panel { grid-area: pond; }
 .hobbies-panel { grid-area: hobbies; }
+.library-panel { grid-area: library; }
 .water-panel { grid-area: water; }
 
 .compact #app { grid-template: 30px minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
 .compact nav, .compact .titlebar-name, .compact [data-act='max'], .compact [data-act='min'] { display: none; }
 .compact .titlebar { justify-content: flex-end; }
+/* No room for books in the widget. */
+.compact .library-panel, .compact .lib-page { display: none; }
 .compact main { padding: 0 8px 8px; }
 .compact .home { gap: 8px; grid-template: minmax(0, 1fr) minmax(0, 1.1fr) / minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: 'pond pond' 'hobbies water'; }
 
