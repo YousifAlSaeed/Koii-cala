@@ -1,6 +1,7 @@
+import { clampBookGoal } from './books';
 import { today } from './dates';
 import { platform } from './platform';
-import { MAX_CUPS, MAX_ML, MIN_CUPS, MIN_ML, STEP_ML, USUAL_ML, type AppState, type Settings } from './types';
+import { MAX_CUPS, MAX_ML, MIN_CUPS, MIN_ML, STEP_ML, USUAL_BOOK_GOAL, USUAL_ML, type AppState, type Settings } from './types';
 
 export function defaultState(): AppState {
   return {
@@ -8,6 +9,7 @@ export function defaultState(): AppState {
     settings: {
       cupsGoal: 8,
       waterMl: USUAL_ML,
+      bookGoal: USUAL_BOOK_GOAL,
       windowLayer: 'normal',
       compact: false,
       quality: 'balanced',
@@ -22,6 +24,7 @@ export function defaultState(): AppState {
     hobbyLog: {},
     water: {},
     events: [],
+    books: [],
   };
 }
 
@@ -55,6 +58,7 @@ export async function loadState(): Promise<void> {
     state = { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
     state.settings.cupsGoal = clampCups(state.settings.cupsGoal);
     state.settings.waterMl = clampMl(state.settings.waterMl);
+    state.settings.bookGoal = clampBookGoal(state.settings.bookGoal);
   }
   writable = true;
 }
@@ -76,6 +80,7 @@ export const updateSettings = (patch: Partial<Settings>) =>
     Object.assign(s.settings, patch);
     s.settings.cupsGoal = clampCups(s.settings.cupsGoal);
     s.settings.waterMl = clampMl(s.settings.waterMl);
+    s.settings.bookGoal = clampBookGoal(s.settings.bookGoal);
     const water = s.water[today()];
     if (water) water.goal = s.settings.cupsGoal;
   });

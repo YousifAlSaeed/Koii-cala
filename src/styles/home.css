@@ -59,6 +59,7 @@
 
 /* Padding leaves room for focus rings inside the scroller. */
 .hob-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 4px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.hob-murky:not([hidden]) ~ .hob-scroll { --above: 112px; }
 .hob-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px; }
 .hob-card { max-width: 170px; }
 .tint-0 { --tint: #f2a5bb; }
@@ -69,7 +70,7 @@
 .tint-5 { --tint: #f0917d; }
 .hob-row { position: relative; height: 100%; }
 .hob-toggle {
-  position: relative; width: 100%; height: 100%; min-height: clamp(118px, 37cqh, 178px); overflow: hidden;
+  position: relative; width: 100%; height: 100%; min-height: clamp(84px, 100cqh - var(--above, 82px), 178px); overflow: hidden;
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 10px 9px;
   border: 1px solid var(--edge); border-radius: 13px; text-align: center;
   background: linear-gradient(170deg, var(--raised), color-mix(in srgb, var(--raised) 45%, var(--surface)));
@@ -94,7 +95,7 @@
 
 /* A plain circle for now, holding the place of a picture. */
 .hob-emblem {
-  width: clamp(34px, 13cqh, 60px); aspect-ratio: 1; margin: auto; border-radius: 50%;
+  width: clamp(34px, 21cqh, 60px); aspect-ratio: 1; margin: auto; border-radius: 50%;
   border: 1.5px solid color-mix(in srgb, var(--tint) 45%, var(--edge)); transition: background 0.4s, border-color 0.4s;
 }
 [aria-pressed='true'] .hob-emblem { background: color-mix(in srgb, var(--tint) 30%, transparent); border-color: color-mix(in srgb, var(--tint) 70%, #fff); }
@@ -153,7 +154,7 @@
 .hob-empty-more { max-width: 46ch; color: var(--muted); font-size: 13px; }
 .hob-empty .home-btn { margin-top: 10px; }
 
-@container (max-width: 260px) or (max-height: 230px) {
+@container (max-width: 260px) or (max-height: 190px) {
   .hob { padding: 8px 10px; gap: 6px; }
   .hob h2, .wat h2 { font-size: 16px; line-height: 28px; }
   .hob-head { min-height: 28px; padding: 0; }

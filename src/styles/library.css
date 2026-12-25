@@ -1,0 +1,171 @@
+/* The library: two small shelves under the hobbies, and the full view over the whole screen.
+   Everything on a shelf is sized from --bh, the height of the tallest book. */
+.lib { height: 100%; display: flex; flex-direction: column; padding: 10px 16px 12px; --bh: min(50cqh - 42px, 200px); --fs: clamp(10px, calc(var(--bh) * 0.105), 16px); }
+.lib-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 32px; white-space: nowrap; }
+.lib-head h2 { font-size: 20px; line-height: 28px; }
+.lib-head .panel-open { margin: 0; }
+.lib-count { flex: 1; min-width: 0; margin-top: 5px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 13px; }
+.lib-notice { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.lib-notice > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Shelves ---------- */
+.lib-shelf { position: relative; flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: calc(var(--bh) * 0.07); padding: 0 6px 9px; }
+.lib-shelf::after {
+  content: ''; position: absolute; inset: auto 0 0; height: 8px; border-radius: 2px;
+  background: linear-gradient(#9cc7e0 0 2px, #3d5f78 3px, #29435a);
+  box-shadow: 0 0 22px rgb(127 182 216 / 0.2), 0 6px 14px rgb(5 10 16 / 0.45);
+}
+.lib-shelf ul { display: flex; align-items: flex-end; }
+.lib-shelf > svg { flex: none; display: block; overflow: visible; }
+.lib-bowl { width: calc(var(--bh) * 0.46); }
+.lib-reading { flex: none; gap: calc(var(--bh) * 0.07); }
+/* Spines that don't fit wrap to a second line, out of sight. */
+.lib .lib-rest { flex: 1; min-width: 0; height: calc(var(--bh) + 6px); flex-wrap: wrap; align-content: flex-start; overflow: hidden; }
+.lib .lib-next { justify-content: flex-end; }
+.lib-rest .lib-slot { height: calc(var(--bh) + 6px); display: flex; align-items: flex-end; }
+.lib .lib-spine { width: calc(var(--bh) * var(--w) * 1.2); }
+.lib .lib-info { width: max(112px, calc(var(--bh) * 0.95)); }
+.lib .lib-info b { -webkit-line-clamp: 3; }
+.lib .lib-none { padding-bottom: calc(var(--bh) * 0.4); }
+.lib .lib-shelf { gap: 14px; }
+
+/* ---------- Books ---------- */
+.lib-now { flex: none; }
+.lib-now button { display: flex; align-items: flex-end; padding: 0; text-align: start; border-radius: 4px; }
+.lib-cover {
+  position: relative; flex: none; height: var(--bh); aspect-ratio: 0.7; border-radius: 2px 4px 4px 2px;
+  box-shadow: 0 6px 12px rgb(5 10 16 / 0.45); transition: transform 0.25s var(--ease);
+}
+.lib-cover::before { content: ''; position: absolute; inset: 1.5% -5% 1% 60%; border-radius: 0 3px 3px 0; background: repeating-linear-gradient(90deg, #f5eee0 0 1px, #cfc3ae 1px 2px); }
+.lib-face { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: var(--c); color: var(--ink); }
+.lib-face::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.2) 4%, rgb(0 0 0 / 0.14) 8%, transparent 13%, rgb(255 255 255 / 0.07) 70%, transparent); }
+.lib-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lib-face-text { display: none; position: absolute; inset: 8% 25% auto 13%; }
+.lib-face-text b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; overflow-wrap: anywhere; font: 500 calc(var(--bh) * 0.064) / 1.16 var(--display); }
+.lib-face-text i { display: block; margin-top: 6%; font: calc(var(--bh) * 0.042) / 1.2 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-ribbon { position: absolute; right: 7%; top: -1.5%; width: 9%; background: #d93a32; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 5px), 0 100%); transition: height 0.4s var(--ease); }
+.lib-info { width: calc(var(--bh) * 0.86); min-width: 92px; padding: 0 0 4px calc(var(--bh) * 0.09); }
+.lib-info b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; font: 500 max(12.5px, calc(var(--bh) * 0.1)) / 1.2 var(--display); }
+.lib-info span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.lib-slot { flex: none; }
+.lib-spine {
+  display: grid; place-items: center; width: calc(var(--bh) * var(--w)); height: calc(var(--bh) * var(--h)); margin-inline-end: 1px; padding: 0;
+  border-radius: 5px 5px 1px 1px; color: var(--ink); box-shadow: 2px 3px 6px rgb(5 10 16 / 0.35); transition: transform 0.22s var(--ease);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.22), rgb(255 255 255 / 0.1) 25%, transparent 50%, rgb(0 0 0 / 0.2)), var(--c);
+}
+.lib-spine span { writing-mode: vertical-rl; max-height: calc(var(--bh) * var(--h) * 0.88); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 var(--fs) / 1.2 var(--display); }
+.lib-now button:hover .lib-cover, .lib-spine:hover { transform: translateY(-5px); }
+
+.lib-empty { flex: 1; min-height: 0; display: grid; align-content: safe center; justify-items: center; gap: 4px; text-align: center; }
+.lib-empty-more { max-width: 46ch; color: var(--muted); font-size: 13px; }
+.lib-empty .home-btn { margin-top: 8px; }
+
+@container (max-height: 235px) {
+  .lib { padding: 6px 12px 8px; --bh: calc(50cqh - 34px); }
+  .lib .lib-head { min-height: 30px; }
+  .lib .panel-icon { width: 28px; height: 28px; }
+  .lib .lib-info b { -webkit-line-clamp: 2; font-size: 12px; }
+  .lib .lib-info span { margin-top: 1px; font-size: 11.5px; }
+  .lib .lib-frame { width: 78px; padding: 3px; }
+  .lib .lib-frame > span { padding: 3px 0 2px; font-size: 10.5px; }
+}
+@container (max-height: 170px) {
+  /* Too low for two shelves: only what is being read and what is next. */
+  .lib { padding: 8px 10px; --bh: max(56px, 100cqh - 62px); }
+  .lib .lib-shelf + .lib-shelf { display: none; }
+  .lib .lib-lotus { width: calc(var(--bh) * 0.3); }
+  .lib-head { min-height: 28px; }
+  .lib-head h2 { font-size: 16px; }
+  .lib-shelf { padding-bottom: 7px; }
+  .lib-shelf::after { height: 6px; }
+  .lib .lib-info b { font-size: 12px; }
+  .lib-info span { margin-top: 1px; }
+  .lib-empty-more { display: none; }
+}
+
+@container (max-width: 560px) {
+  .lib .lib-shelf { gap: 8px; }
+  .lib .lib-lotus { display: none; }
+}
+
+/* ---------- Full view ---------- */
+.lib-page {
+  position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; padding: 18px 20px 24px; border-radius: var(--radius); overflow: hidden;
+  background: radial-gradient(70% 80% at 78% 0, #2c4760, transparent), linear-gradient(#1e2c3b, #16212c);
+  opacity: 0; transform: scale(0.8); transform-origin: 30% 95%; visibility: hidden;
+  transition: opacity 0.18s, transform 0.22s var(--ease), visibility 0s 0.22s;
+  container-type: size;
+}
+.lib-page.is-open { opacity: 1; transform: none; visibility: visible; transition: opacity 0.2s, transform 0.28s var(--ease); }
+/* Units of the page itself, so they are set on what is inside it. */
+.lib-page > * { --bh: min(32cqh, 23.4cqw, 420px); --fs: max(10.5px, calc(var(--bh) * 0.062)); }
+.lib-page .lib-head { padding: 0 6px; }
+.lib-page .lib-head h2 { font-size: 30px; line-height: 40px; }
+.lib-page .lib-count { font-size: 15px; margin-top: 8px; }
+.lib-page .panel-icon { width: 38px; height: 38px; }
+.lib-page .lib-shelf { padding: 0 14px 14px; gap: calc(var(--bh) * 0.12); }
+.lib-page .lib-shelf::after { height: 14px; }
+.lib-page .lib-shelf + .lib-shelf { margin-top: 6px; }
+.lib-page .lib-face-text { display: block; }
+.lib-page .lib-info { width: calc(var(--bh) * 0.57); min-width: 84px; padding: 0 0 calc(var(--bh) * 0.06) calc(var(--bh) * 0.08); }
+.lib-page .lib-info b { -webkit-line-clamp: 6; font-size: max(12px, calc(var(--bh) * 0.074)); }
+.lib-page .lib-info span { font-size: max(11.5px, calc(var(--bh) * 0.056)); }
+.lib-page .lib-row { flex: 1; min-width: 0; height: calc(var(--bh) + 14px); overflow: auto hidden; scrollbar-width: none; --before: 0px; --after: 0px; padding: 0 4px; }
+.lib-row::-webkit-scrollbar { display: none; }
+.lib-row.has-before { --before: 28px; }
+.lib-row.has-after { --after: 28px; }
+.lib-row.has-before, .lib-row.has-after {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
+}
+.lib-row .lib-now { margin-inline-end: calc(var(--bh) * 0.08); }
+.lib-gap { flex: 1; }
+.lib-none { align-self: center; color: var(--muted); }
+.lib-page .lib-bowl { width: calc(var(--bh) * 0.6); }
+.lib-lotus { width: calc(var(--bh) * 0.45); }
+.lib-koi { animation: lib-swim 7s ease-in-out infinite alternate; }
+@keyframes lib-swim { from { transform: translate(5px, 2px); } to { transform: translate(-9px, -3px); } }
+/* Only what can be seen moves. */
+.lib-page:not(.is-open) .lib-koi, [inert] .lib-koi { animation-play-state: paused; }
+
+.lib-frame { flex: none; align-self: center; width: calc(var(--bh) * 0.58); padding: calc(var(--bh) * 0.036); border-radius: 5px; background: #3d5f78; box-shadow: 0 8px 16px rgb(5 10 16 / 0.45); transition: background 0.15s; }
+.lib-frame:hover { background: #4b7391; }
+.lib-frame > span { display: block; padding: 10% 4% 12%; border-radius: 2px; background: #16212c; color: var(--muted); font-size: max(11px, calc(var(--bh) * 0.052)); white-space: nowrap; }
+.lib .lib-frame { width: max(84px, calc(var(--bh) * 0.8)); padding: 4px; }
+.lib .lib-frame > span { padding: 5px 2px 4px; font-size: 11px; line-height: 1.2; }
+.lib .lib-ring { width: calc(var(--bh) * 0.56); margin-bottom: 3px; }
+.lib-ring { display: block; width: 76%; margin: 0 auto 6%; }
+.lib-ring circle { fill: none; stroke-width: 6; }
+.lib-ring-rest { stroke: #2c3f52; }
+.lib-ring-done { stroke: var(--lily); }
+.lib-ring text { font: 500 30px var(--display); fill: var(--text); }
+
+/* ---------- The little window ---------- */
+.lib-card h3 { font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.lib-card h3 + label { margin-top: 12px; }
+.lib-by, .lib-says { color: var(--muted); font-size: 13px; }
+.lib-by + label, .lib-says { margin-top: 10px; }
+.lib-card label { display: block; margin-bottom: 10px; color: var(--muted); font-size: 13px; }
+.lib-card label input:not([type='radio']) { display: block; width: 100%; height: 36px; margin-top: 4px; padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--radius-s); background: var(--ground); color: var(--text); font-size: 14px; }
+.lib-colors { display: flex; justify-content: space-between; margin: 4px 2px 14px; }
+.lib-colors input { appearance: none; width: 22px; height: 22px; margin: 0; border-radius: 50%; background: var(--c); cursor: pointer; transition: scale 0.15s var(--ease); }
+.lib-colors input:hover { scale: 1.12; }
+.lib-colors input:checked { box-shadow: 0 0 0 2px var(--raised), 0 0 0 3.5px var(--text); }
+.lib-pick { display: flex; gap: 6px; margin-bottom: 12px; }
+.lib-card .lib-pick label { flex: 1; display: grid; place-items: center; min-height: 32px; margin: 0; border: 1px solid var(--edge); border-radius: var(--radius-s); cursor: pointer; }
+.lib-pick input { position: absolute; opacity: 0; }
+.lib-card .lib-pick label:has(:checked) { background: var(--edge); color: var(--text); }
+.lib-pick label:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.lib-error { color: var(--danger); font-size: 13px; }
+.lib-error:not(:empty) { margin-bottom: 8px; }
+.lib-actions { display: flex; gap: 8px; }
+.lib-says + .lib-actions { margin-top: 12px; }
+.lib-actions .home-btn { flex: 1; min-height: 36px; background: var(--edge); }
+.lib-actions .home-btn:hover { background: color-mix(in srgb, var(--edge) 80%, var(--text)); }
+.lib-actions .lib-main { background: var(--text); color: var(--ground); font-weight: 600; }
+.lib-actions .lib-main:hover { background: #fff; }
+.lib-foot { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--edge); font-size: 13px; }
+.lib-foot button { padding: 4px 6px; border-radius: 6px; color: var(--muted); }
+.lib-foot button:hover { color: var(--text); }
+.lib-foot [data-do='remove'] { color: var(--danger); }

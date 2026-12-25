@@ -1,8 +1,9 @@
 /** Keeps a popover under its button, always inside the window, which can be very small as a widget. */
-export function anchorPopup(card: HTMLElement, button: HTMLElement): () => void {
+export function anchorPopup(card: HTMLElement, opener: HTMLElement | (() => HTMLElement)): () => void {
   const within = (n: number, size: number, room: number) => Math.max(8, Math.min(n, room - size - 8));
   const isOpen = () => card.matches(':popover-open');
   card.addEventListener('toggle', () => {
+    const button = typeof opener === 'function' ? opener() : opener;
     button.classList.toggle('is-open', isOpen());
     if (!isOpen()) return;
     const at = button.getBoundingClientRect();

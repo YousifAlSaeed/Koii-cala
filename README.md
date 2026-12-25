@@ -20,6 +20,7 @@ You only download it once. After that, press **Updates** in the app to get new v
 - **Koi pond.** A cherry blossom pond. The water ripples when your mouse touches it, and the koi react. The light follows your PC's clock through morning, sunset and moonlight.
 - **Hobbies.** Each hobby is a card. Click it on the days you do it, and it lights up in the color you choose. Each earns XP, and daily streaks earn up to double. Levels bring more koi, lily pads, lotus, petals and fireflies. Miss some days and the water slowly turns murky, but you never lose XP or anything in the pond.
 - **Water.** Choose how many liters you want in a day (2 is the usual) and how many cups to drink them in. One click on the glass is one cup.
+- **Library.** A shelf for your books: what you're reading and on which page, what's up next, and what you finished. Open it to see every book and your goal for the year.
 - **Calendar.** A month view for your plans, with reminders. It also shows which days you did your hobbies and reached your water goal.
 - **Window modes.** Normal, pinned to the desktop or always on top, each in full or widget size. Closing the window keeps the app in the tray, where the pond stops drawing.
 
@@ -59,7 +60,7 @@ Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing
 | Folder | Contents |
 | --- | --- |
 | `src/pond` | Water, koi, plants and daylight |
-| `src/home` | Hobbies and water panels |
+| `src/home` | Hobbies, library and water panels |
 | `src/calendar`, `src/settings` | The other two screens |
 | `src/core` | Saved data, XP rules, reminders and the link to Windows |
 | `src/updates` | What's new and the update window |

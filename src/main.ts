@@ -4,6 +4,7 @@ import './styles/tokens.css';
 import './styles/shell.css';
 import './styles/pond.css';
 import './styles/home.css';
+import './styles/library.css';
 import './styles/calendar.css';
 import './styles/settings.css';
 import './styles/updates.css';
