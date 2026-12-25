@@ -24,29 +24,44 @@ nav [data-act='updates'] { margin-top: auto; }
 main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; overflow: hidden; }
 .panel { position: relative; min-width: 0; min-height: 0; border-radius: var(--radius); background: var(--surface); overflow: hidden; container-type: size; }
 
-/* Pond across the top. Under it hobbies and the library, the same size. Beside them water, with free space under it for another widget. */
-.home {
-  position: relative; height: 100%; container-type: size; display: grid; gap: var(--gap);
-  grid-template: minmax(0, 1fr) minmax(0, 0.97fr) minmax(0, 0.97fr) / minmax(0, 1.7fr) minmax(0, 1fr);
-  grid-template-areas: 'pond pond' 'hobbies water' 'library water';
+/* Pond across the top. Under it hobbies and the library, the same size, then the forest. Beside them water, and sleep under it. */
+.home { position: relative; height: 100%; container-type: size; }
+/* The forest is below the fold. The bar sits in the free space beside the panels, so it takes no width from them. */
+.home-scroll { width: calc(100% + 12px); height: 100%; overflow: hidden auto; border-radius: var(--radius) 0 0 var(--radius); }
+.home-scroll::-webkit-scrollbar { width: 12px; }
+.home-scroll::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--edge) content-box; }
+.home-grid {
+  /* How much of the forest shows before scrolling, so it is clear that there is more. */
+  --peek: 46px;
+  /* Half the page, as before the library: about a square. */
+  --square: calc(50cqh - var(--gap) / 2);
+  --rows: calc(100cqh - var(--peek) - 3 * var(--gap));
+  width: 100cqw; display: grid; gap: var(--gap);
+  grid-template: calc(var(--rows) * 0.34) calc(var(--rows) * 0.33) calc(var(--rows) * 0.33) var(--square) / minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-areas: 'pond pond' 'hobbies side' 'library side' 'forest side';
 }
 /* In a low window the pond gives way, so the library keeps both its shelves. */
 @media (max-height: 700px) {
-  .home { grid-template-rows: minmax(0, 0.62fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .home-grid { --peek: 26px; grid-template-rows: calc(var(--rows) * 0.236) calc(var(--rows) * 0.382) calc(var(--rows) * 0.382) var(--square); }
 }
 .pond-panel { grid-area: pond; }
 .hobbies-panel { grid-area: hobbies; }
 .library-panel { grid-area: library; }
-/* Half the page, as before the library: about a square. It does not stretch down beside the library. */
-.water-panel { grid-area: water; height: calc(50cqh - var(--gap) / 2); }
+.side { grid-area: side; display: flex; flex-direction: column; gap: var(--gap); }
+.water-panel { grid-area: water; flex: none; height: var(--square); }
+.sleep-panel { flex: none; height: max(190px, var(--square) * 0.57); }
+/* The same size as the water panel, whose column is 1 of 2.7 parts. */
+.forest-panel { grid-area: forest; width: calc((100cqw - var(--gap)) / 2.7); }
 
 .compact #app { grid-template: 30px minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
 .compact nav, .compact .titlebar-name, .compact [data-act='max'], .compact [data-act='min'] { display: none; }
 .compact .titlebar { justify-content: flex-end; }
-/* No room for books in the widget. */
-.compact .library-panel, .compact .lib-page { display: none; }
+/* No room for books, the forest or sleep in the widget. */
+.compact .library-panel, .compact .lib-page, .compact .forest-panel, .compact .sleep-panel { display: none; }
+.compact .side { display: contents; }
 .compact main { padding: 0 8px 8px; }
-.compact .home { gap: 8px; grid-template: minmax(0, 1fr) minmax(0, 1.1fr) / minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: 'pond pond' 'hobbies water'; }
+.compact .home-scroll { width: 100%; overflow: hidden; }
+.compact .home-grid { height: 100%; gap: 8px; grid-template: minmax(0, 1fr) minmax(0, 1.1fr) / minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: 'pond pond' 'hobbies water'; }
 .compact .water-panel { height: auto; }
 
 .load-error { margin: 30vh auto 0; max-width: 42ch; text-align: center; }

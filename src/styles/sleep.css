@@ -1,0 +1,38 @@
+/* Sleep: a half-circle slider and the days of this week. */
+.sleep { --night: #bdb2f0; height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+.sleep-head { flex: none; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.sleep h2 { font-size: 20px; line-height: 32px; }
+.sleep-average { min-width: 0; margin-top: 5px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 13px; }
+
+.sleep-box { flex: 1; min-height: 0; display: flex; justify-content: center; }
+.sleep-dial { height: 100%; aspect-ratio: 200 / 116; border-radius: 100px 100px 12px 12px; touch-action: none; }
+.sleep-dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sleep-track, .sleep-arc { fill: none; stroke-width: 15; cursor: pointer; }
+.sleep-track { stroke: var(--raised); }
+.sleep-arc { stroke: var(--night); stroke-linecap: round; }
+.is-empty .sleep-arc { stroke: none; }
+.sleep-goal { fill: var(--text); opacity: 0.75; pointer-events: none; }
+.sleep-knob { fill: var(--text); stroke: var(--surface); stroke-width: 4; cursor: grab; }
+.sleep-dial:active .sleep-knob { cursor: grabbing; }
+.sleep-dial text { text-anchor: middle; pointer-events: none; }
+.sleep-day, .sleep-of { fill: var(--muted); font-size: 14px; }
+.sleep-hours { fill: var(--text); font: 700 40px var(--display); }
+
+.sleep-week { flex: none; display: flex; justify-content: center; gap: 8px; }
+.sleep-week button {
+  position: relative; width: 32px; height: 32px; padding: 0; overflow: hidden; border: 1.5px solid var(--edge); border-radius: 50%;
+  background: linear-gradient(to top, rgb(189 178 240 / 0.5) var(--full), transparent var(--full)); font-size: 13px; font-weight: 600;
+  transition: border-color 0.15s;
+}
+.sleep-week button:hover { border-color: var(--muted); }
+.sleep-week .is-today { color: var(--hi); }
+.sleep-week [aria-pressed='true'] { border-color: var(--text); }
+.sleep-week button:disabled { border-color: transparent; color: var(--muted); opacity: 0.6; cursor: default; }
+.sleep-clear:disabled { opacity: 0.5; cursor: default; }
+
+@container (max-width: 260px) or (max-height: 200px) {
+  .sleep { padding: 8px 10px; gap: 5px; }
+  .sleep h2 { font-size: 16px; line-height: 28px; }
+  .sleep-week { gap: 5px; }
+  .sleep-week button { width: 26px; height: 26px; font-size: 12px; }
+}

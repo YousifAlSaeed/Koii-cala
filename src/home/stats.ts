@@ -5,13 +5,15 @@ import { getState, subscribe } from '../core/store';
 const icon = (body: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
+export const FLAME = icon('<path d="M12 3c.6 3.4 5.5 5.4 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.2 1-3.7 2.3-5 .2 1.7.9 2.6 1.9 3C10.3 8.5 10.5 5.5 12 3Z"/>');
+
 /** Streak and level, as two small pills in the corner of the pond. Pointing at one tells more. */
 export function mountStats(host: HTMLElement): () => void {
   const root = document.createElement('div');
   root.className = 'stats';
   root.innerHTML = `
     <div class="stat" tabindex="0" role="group" aria-label="Streak">
-      ${icon('<path d="M12 3c.6 3.400 5.500 5.400 5.500 10.500a5.500 5.500 0 0 1-11 0c0-2.200 1-3.700 2.300-5 .2 1.700.9 2.600 1.900 3C10.300 8.500 10.500 5.500 12 3Z"/>')}
+      ${FLAME}
       <span><b class="stat-days"></b><i class="stat-word"></i></span>
       <p class="stat-tip"></p>
     </div>

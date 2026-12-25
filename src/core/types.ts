@@ -76,6 +76,8 @@ export interface AppState {
   /** Hobby ids completed on each day. XP and streaks are derived from this. */
   hobbyLog: Record<DateKey, string[]>;
   water: Record<DateKey, WaterDay>;
+  /** Hours slept, by the day the sleeper woke up. A day that was not logged is left out. */
+  sleep: Record<DateKey, number>;
   events: CalEvent[];
   /** In the order they reached their shelf. */
   books: Book[];
@@ -104,5 +106,9 @@ export const USUAL_ML = 2000;
 export const MIN_ML = 1000;
 export const MAX_ML = 5000;
 export const STEP_ML = 250;
+export const SLEEP_GOAL = 8;
+export const MAX_SLEEP = 12;
+/** Sleep is logged to the half hour. */
+export const STEP_SLEEP = 0.5;
 export const USUAL_BOOK_GOAL = 24;
 export const MAX_BOOK_GOAL = 999;

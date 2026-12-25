@@ -65,7 +65,7 @@ type Card = 'add' | 'goal' | 'book' | 'edit';
 
 /** The shelf under the hobbies, and the full library it opens over the whole screen. */
 export function mountLibrary(root: HTMLElement, onOpen: (open: boolean) => void): () => void {
-  const home = root.parentElement!;
+  const home = root.closest<HTMLElement>('.home')!;
   root.innerHTML = '<div class="lib"></div>';
   const page = document.createElement('section');
   page.className = 'lib-page';

@@ -24,7 +24,7 @@ const CLARITY_PER_MISSED_DAY = 0.05;
 const DAY_MS = 86_400_000;
 
 /** Day count since 1970, computed in UTC so daylight saving never matters. NaN for a malformed key. */
-function dayNumber(key: DateKey): number {
+export function dayNumber(key: DateKey): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return NaN;
   return Date.parse(`${key}T00:00:00Z`) / DAY_MS;
 }
@@ -37,10 +37,20 @@ const multiplierOn = (streakDay: number) =>
 
 const sizeOfLevel = (level: number) => 50 + 25 * (level - 1);
 
-export function getProgress(state: Readonly<AppState>, today: DateKey): Progress {
+export interface ActiveDay {
+  /** Days since 1970. */
+  day: number;
+  /** Days without a hobby since the active day before it. NaN on the first. */
+  missed: number;
+  streak: number;
+  xp: number;
+}
+
+/** Every day with at least one hobby up to `today`, oldest first, and what it earned. */
+export function activeDays(hobbyLog: AppState['hobbyLog'], today: DateKey): ActiveDay[] {
   const now = dayNumber(today);
   const days: { day: number; done: number }[] = [];
-  for (const [key, ids] of Object.entries(state.hobbyLog)) {
+  for (const [key, ids] of Object.entries(hobbyLog)) {
     if (!Array.isArray(ids) || !ids.length) continue;
     const day = dayNumber(key);
     // Also drops NaN. Future entries appear if the PC clock was once wrong.
@@ -48,18 +58,29 @@ export function getProgress(state: Readonly<AppState>, today: DateKey): Progress
   }
   days.sort((a, b) => a.day - b.day);
 
-  let xp = 0;
   let streak = 0;
-  let clarity = START_CLARITY;
   let last = NaN;
-  for (const { day, done } of days) {
+  return days.map(({ day, done }) => {
     const missed = day - last - 1;
     streak = missed === 0 ? streak + 1 : 1;
-    if (missed > 0) clarity = clamp01(clarity - missed * CLARITY_PER_MISSED_DAY);
-    clarity = clamp01(clarity + CLARITY_PER_ACTIVE_DAY);
-    xp += done * Math.round(XP_PER_HOBBY * multiplierOn(streak));
     last = day;
+    return { day, missed, streak, xp: done * Math.round(XP_PER_HOBBY * multiplierOn(streak)) };
+  });
+}
+
+export function getProgress(state: Readonly<AppState>, today: DateKey): Progress {
+  const now = dayNumber(today);
+  const days = activeDays(state.hobbyLog, today);
+
+  let xp = 0;
+  let clarity = START_CLARITY;
+  for (const day of days) {
+    if (day.missed > 0) clarity = clamp01(clarity - day.missed * CLARITY_PER_MISSED_DAY);
+    clarity = clamp01(clarity + CLARITY_PER_ACTIVE_DAY);
+    xp += day.xp;
   }
+  let streak = days.at(-1)?.streak ?? 0;
+  const last = days.at(-1)?.day ?? NaN;
 
   const doneToday = last === now;
   if (days.length && !doneToday) {

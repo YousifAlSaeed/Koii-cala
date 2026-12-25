@@ -11,6 +11,12 @@ export function anchorPopup(card: HTMLElement, opener: HTMLElement | (() => HTML
     card.style.top = `${within(at.bottom + 8, card.offsetHeight, innerHeight)}px`;
   });
   const close = () => isOpen() && card.hidePopover();
+  // The page under it can scroll, which would leave it behind. Its own lists may scroll.
+  const onScroll = (e: Event) => (e.target as Element).classList?.contains('home-scroll') && close();
   addEventListener('resize', close);
-  return () => removeEventListener('resize', close);
+  addEventListener('scroll', onScroll, true);
+  return () => {
+    removeEventListener('resize', close);
+    removeEventListener('scroll', onScroll, true);
+  };
 }

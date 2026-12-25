@@ -4,9 +4,11 @@ import { getPondLook, getProgress } from '../core/progression';
 import { getState, subscribe } from '../core/store';
 import type { Mount } from '../core/types';
 import { createPond } from '../pond/pond';
+import { mountForest } from './forest';
 import { mountGreeting } from './greeting';
 import { mountHobbies } from './hobbies';
 import { mountLibrary } from './library';
+import { mountSleep } from './sleep';
 import { mountStats } from './stats';
 import { mountWater } from './water';
 
@@ -20,12 +22,20 @@ platform.onVisibility((v) => {
 export const mountHome: Mount = (root) => {
   root.innerHTML = `
     <div class="home">
-      <section class="panel pond-panel" aria-label="Koi pond"></section>
-      <section class="panel hobbies-panel" aria-label="Hobbies"></section>
-      <section class="panel library-panel" aria-label="Library"></section>
-      <section class="panel water-panel" aria-label="Water"></section>
+      <div class="home-scroll">
+        <div class="home-grid">
+          <section class="panel pond-panel" aria-label="Koi pond"></section>
+          <section class="panel hobbies-panel" aria-label="Hobbies"></section>
+          <section class="panel library-panel" aria-label="Library"></section>
+          <div class="side">
+            <section class="panel water-panel" aria-label="Water"></section>
+            <section class="panel sleep-panel" aria-label="Sleep"></section>
+          </div>
+          <section class="panel forest-panel" aria-label="Forest"></section>
+        </div>
+      </div>
     </div>`;
-  const [pondEl, hobbiesEl, libraryEl, waterEl] = root.querySelectorAll<HTMLElement>('.panel');
+  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, forestEl] = root.querySelectorAll<HTMLElement>('.panel');
 
   const look = () => getPondLook(getProgress(getState(), today()));
   const pond = createPond(pondEl, look(), getState().settings.quality);
@@ -40,6 +50,8 @@ export const mountHome: Mount = (root) => {
     mountStats(pondEl),
     mountHobbies(hobbiesEl),
     mountWater(waterEl),
+    mountSleep(sleepEl),
+    mountForest(forestEl),
     mountLibrary(libraryEl, (open) => {
       covered = open;
       run();

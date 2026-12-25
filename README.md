@@ -37,6 +37,8 @@ You only download it once. After that, press **Updates** in the app to get new v
 - **Hobbies.** Each hobby is a card. Click it on the days you do it, and it lights up in the color you choose. Each earns XP, and daily streaks earn up to double. Levels bring more koi, lily pads, lotus, petals and fireflies. Miss some days and the water slowly turns murky, but you never lose XP or anything in the pond.
 - **Water.** Choose how many liters you want in a day (2 is the usual) and how many cups to drink them in. One click on the glass is one cup.
 - **Library.** A shelf for your books: what you're reading and on which page, what's up next, and what you finished. Open it to see every book and your goal for the year.
+- **Forest.** A tree that grows at most one step a day, and only when that day's hobbies earn enough XP: 10 at first, then 20, 30 for green leaves and 40 for pink ones. It is full grown after 30 steps, green after 65 and all sakura after 100. Missed days pause it, but it never shrinks.
+- **Sleep.** Slide the half circle to the hours you slept, for any day of this week. The goal is 8 hours. The week starts on Sunday, or the day you choose.
 - **Calendar.** A month view for your plans, with reminders. It also shows which days you did your hobbies and reached your water goal.
 - **Window modes.** Normal, pinned to the desktop or always on top, each in full or widget size. Closing the window keeps the app in the tray, where the pond stops drawing.
 
@@ -56,7 +58,7 @@ npm run tauri build   # make the installer
 
 The result is written to `src-tauri/target/release/bundle`. Each system can only make its own version. GitHub makes the Linux and macOS ones after every push, and opens each once to take a screenshot: see the **Actions** tab.
 
-`npm run dev` opens just the interface in a browser. Add `?hour=21.5` to the address to see the pond at another time of day.
+`npm run dev` opens just the interface in a browser. Add `?hour=21.5` to the address to see the pond at another time of day. Add `?tree=48` to see the tree at any step from 0 to 100.
 
 `npm test` runs the tests.
 
@@ -78,7 +80,7 @@ Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing
 | Folder | Contents |
 | --- | --- |
 | `src/pond` | Water, koi, plants and daylight |
-| `src/home` | Hobbies, library and water panels |
+| `src/home` | Hobbies, library, water, forest and sleep panels |
 | `src/calendar`, `src/settings` | The other two screens |
 | `src/core` | Saved data, XP rules, reminders and the link to the desktop |
 | `src/updates` | What's new and the update window |
@@ -86,4 +88,4 @@ Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing
 | `.github/workflows/build.yml` | Makes the Linux and macOS versions |
 | `scripts/release.mjs` | Puts a new version on GitHub |
 
-Pond lighting is decided in `src/pond/daylight.ts`, which is where customizable lighting can plug in later. XP and pond growth are in `src/core/progression.ts`.
+Pond lighting is decided in `src/pond/daylight.ts`, which is where customizable lighting can plug in later. XP and pond growth are in `src/core/progression.ts`. The tree's rules are in `src/core/forest.ts`.

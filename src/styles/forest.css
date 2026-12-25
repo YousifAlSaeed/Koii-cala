@@ -1,0 +1,23 @@
+/* The forest: one tree in a box the size of the water panel. */
+.tree { height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: linear-gradient(#22344a, #22403f 60%, #294a3b); }
+.tree-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.tree h2 { font-size: 20px; line-height: 32px; }
+.tree-next { grid-column: 1 / -1; color: #c3d0d2; font-size: 13px; }
+.tree-streak { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px 0 8px; border-radius: 14px; background: rgb(255 255 255 / 0.1); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tree-streak svg { width: 16px; color: #f2a5bb; }
+.tree-box { flex: 1; min-height: 0; }
+.tree-art { display: block; width: 100%; height: 100%; }
+.tree-shadow { fill: #7fb59a; opacity: 0.22; }
+.tree-light { fill: none; stroke: #d9b7a2; stroke-opacity: 0.35; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tree-art .is-new { animation: tree-pop 0.7s var(--ease) backwards; }
+@keyframes tree-pop { from { transform: scale(0); } 60% { transform: scale(1.25); } }
+
+.tree-bar { flex: none; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.14); overflow: hidden; }
+.tree-bar i { display: block; height: 100%; border-radius: 3px; background: var(--lily); transform-origin: left; transition: transform 0.6s var(--ease); }
+.tree-xp { display: flex; justify-content: space-between; gap: 8px; color: #c3d0d2; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@container (max-width: 260px) or (max-height: 250px) {
+  .tree { padding: 8px 10px; gap: 3px; }
+  .tree h2 { font-size: 16px; line-height: 26px; }
+  .tree-next, .tree-xp { font-size: 12px; }
+}
