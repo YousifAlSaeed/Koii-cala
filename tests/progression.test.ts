@@ -114,7 +114,7 @@ describe('pond look', () => {
   const look = (level: number) => getPondLook({ ...progress({}), level });
 
   it('matches the sketch at level 1', () => {
-    expect(look(1)).toEqual({ level: 1, clarity: 0.7, koi: 4, lilyPads: 7, lotus: 0, petals: 0, fireflies: 0 });
+    expect(look(1)).toEqual({ level: 1, clarity: 0.7, koi: 4, lilyPads: 9, lotus: 0, petals: 0, fireflies: 0 });
   });
 
   it('adds something at every level up to 20, never removes, then stays complete', () => {
@@ -125,7 +125,7 @@ describe('pond look', () => {
       expect(keys.some((k) => b[k] > a[k])).toBe(true);
       expect(nextLevelAdds(level)).toBeTruthy();
     }
-    const full = { koi: 12, lilyPads: 14, lotus: 6, petals: 1, fireflies: 1 };
+    const full = { koi: 12, lilyPads: 16, lotus: 6, petals: 1, fireflies: 1 };
     expect(look(20)).toMatchObject(full);
     expect(look(500)).toMatchObject(full);
   });

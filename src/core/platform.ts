@@ -1,4 +1,4 @@
-import { invoke, isTauri } from '@tauri-apps/api/core';
+import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import * as autostart from '@tauri-apps/plugin-autostart';
@@ -32,6 +32,10 @@ export interface Platform {
   /** Fires with false when hidden or minimized, true when visible again. */
   onVisibility(fn: (visible: boolean) => void): void;
   onTray(fn: (choice: TrayChoice) => void): void;
+  /** Asks GitHub for a newer version. Null when this is the newest. */
+  checkUpdate(): Promise<{ version: string; notes: string } | null>;
+  /** Installs what the last check found, then restarts. Save first. */
+  installUpdate(onProgress: (percent: number) => void): Promise<void>;
   /** Ends the app. Save first. */
   quit(): Promise<void>;
 }
@@ -53,6 +57,10 @@ const browser: Platform = {
     document.addEventListener('visibilitychange', () => fn(!document.hidden));
   },
   onTray() {},
+  // Add ?update to the address to see how a new version looks.
+  checkUpdate: async () =>
+    new URLSearchParams(location.search).has('update') ? { version: '9.9.9', notes: '- A sample note.\n- Another one.' } : null,
+  installUpdate: async (onProgress) => onProgress(100),
   quit: async () => {},
 };
 
@@ -91,6 +99,8 @@ const desktop: Platform = {
   notify: async (title, body) => sendNotification({ title, body }),
   onVisibility: (fn) => void listen<boolean>('visibility', (e) => fn(e.payload)),
   onTray: (fn) => void listen<TrayChoice>('tray', (e) => fn(e.payload)),
+  checkUpdate: () => invoke('check_update'),
+  installUpdate: (onProgress) => invoke('install_update', { progress: new Channel<number>(onProgress) }),
   quit: () => invoke('quit'),
 };
 

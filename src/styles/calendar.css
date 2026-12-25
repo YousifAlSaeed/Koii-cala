@@ -1,11 +1,11 @@
 /* Controls shared by the calendar and settings screens. */
-:is(.cal, .set-page) .btn {
+:is(.cal, .set-page, .updates) .btn {
   min-height: 32px; padding: 4px 14px; border-radius: var(--radius-s);
   background: var(--raised); white-space: nowrap; transition: background 0.15s;
 }
-:is(.cal, .set-page) .btn:hover { background: var(--edge); }
-.cal .btn-main { background: var(--text); color: var(--ground); font-weight: 600; }
-.cal .btn-main:hover { background: #fff; }
+:is(.cal, .set-page, .updates) .btn:hover { background: var(--edge); }
+:is(.cal, .updates) .btn-main { background: var(--text); color: var(--ground); font-weight: 600; }
+:is(.cal, .updates) .btn-main:hover { background: #fff; }
 :is(.cal, .set-page) .icon-btn {
   flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
   border-radius: var(--radius-s); color: var(--muted); font-size: 18px; line-height: 1; transition: background 0.15s, color 0.15s;

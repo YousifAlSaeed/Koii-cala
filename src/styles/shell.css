@@ -19,7 +19,7 @@ nav button {
 nav svg { width: 24px; }
 nav button:hover { background: var(--surface); color: var(--text); }
 nav button[aria-current] { background: var(--raised); color: var(--text); }
-nav button:last-child { margin-top: auto; }
+nav [data-act='updates'] { margin-top: auto; }
 
 main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; overflow: hidden; }
 .panel { position: relative; min-width: 0; min-height: 0; border-radius: var(--radius); background: var(--surface); overflow: hidden; container-type: size; }

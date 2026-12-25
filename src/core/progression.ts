@@ -88,9 +88,9 @@ export function getProgress(state: Readonly<AppState>, today: DateKey): Progress
 
 type Extras = Omit<PondLook, 'level' | 'clarity'>;
 
-const FIRST_POND: Extras = { koi: 4, lilyPads: 7, lotus: 0, petals: 0, fireflies: 0 };
+const FIRST_POND: Extras = { koi: 4, lilyPads: 9, lotus: 0, petals: 0, fireflies: 0 };
 
-/** What each level adds, starting with level 2. Ends at 12 koi, 14 pads, 6 lotus, full petals and fireflies. */
+/** What each level adds, starting with level 2. Ends at 12 koi, 16 pads, 6 lotus, full petals and fireflies. */
 const GAINS: Partial<Extras>[] = [
   { koi: 1 },
   { lotus: 1 },
@@ -129,7 +129,7 @@ const WORDS: Record<keyof Extras, [first: string, more: string]> = {
   koi: ['a koi', 'another koi'],
   lilyPads: ['a lily pad', 'another lily pad'],
   lotus: ['the first lotus', 'another lotus'],
-  petals: ['drifting petals', 'more petals'],
+  petals: ['more petals', 'more petals'],
   fireflies: ['fireflies at night', 'more fireflies'],
 };
 

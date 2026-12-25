@@ -33,6 +33,11 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
   host.classList.add('pond-host');
   host.append(canvas);
 
+  const padLayer = document.createElement('div');
+  padLayer.className = 'pad-layer';
+  padLayer.setAttribute('aria-hidden', 'true'); // until pads do something
+  host.append(padLayer);
+
   const garden = new Garden();
   const school = new School();
   const shown: PondLook = { ...look }; // eased towards `look`
@@ -65,6 +70,29 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
     renderer.bakeBed();
   }
 
+  /** Every pad is a real button over the drawing. Clicks bubble as 'padclick', ready for a later feature. */
+  function placeButtons() {
+    if (!renderer) return;
+    while (padLayer.children.length > garden.padCount) padLayer.lastChild!.remove();
+    while (padLayer.children.length < garden.padCount) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.tabIndex = -1;
+      padLayer.append(button);
+    }
+    ([...padLayer.children] as HTMLElement[]).forEach((button, i) => {
+      const [x, y] = garden.spot(i);
+      button.style.left = `${(x / renderer!.worldW) * 100}%`;
+      button.style.top = `${(1 - y / renderer!.worldH) * 100}%`;
+      button.style.width = `${((garden.pads[i].radius * 1.8) / renderer!.worldW) * 100}%`;
+    });
+  }
+
+  function onPad(e: MouseEvent) {
+    const index = [...padLayer.children].indexOf(e.target as Element);
+    if (index >= 0) host.dispatchEvent(new CustomEvent('padclick', { detail: { index }, bubbles: true }));
+  }
+
   function fit() {
     const w = host.clientWidth;
     const h = host.clientHeight;
@@ -72,6 +100,7 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
     if (!renderer.resize(w, h, quality)) return;
     garden.layout(renderer.worldW, renderer.worldH);
     school.resize(renderer.worldW, renderer.worldH);
+    placeButtons();
     clearTimeout(bedTimer);
     bedTimer = window.setTimeout(() => {
       renderer?.bakeBed();
@@ -84,8 +113,9 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
   function applyCounts() {
     garden.counts.pads = clamp(Math.round(look.lilyPads), 0, MAX_PADS);
     garden.counts.lotus = clamp(Math.round(look.lotus), 0, Math.min(MAX_LOTUS, garden.counts.pads));
-    garden.counts.petals = Math.round(clamp(look.petals, 0, 1) * MAX_PETALS);
+    garden.counts.petals = Math.round((0.55 + 0.45 * clamp(look.petals, 0, 1)) * MAX_PETALS);
     school.setCount(look.koi);
+    placeButtons();
   }
 
   function applyMotion() {
@@ -128,19 +158,19 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
     for (const k of school.koi) {
       if (k.depth > 0.42 || k.speed < k.length * 0.3) continue;
       const tail = (SPINE - 3) * 2;
-      const force = (0.42 - k.depth) * k.speed * Math.sin(k.phase) * 0.011 * calm;
+      const force = (0.42 - k.depth) * k.speed * Math.sin(k.phase) * 0.0017 * calm;
       renderer.disturb(k.spine[tail], k.spine[tail + 1], k.spine[tail + 2], k.spine[tail + 3], 0.022, force * dt * 30);
     }
-    if (splash.age < 0.6) {
-      const bob = Math.cos(splash.age * 36) * Math.exp(-splash.age * 5);
-      renderer.disturb(splash.x, splash.y, splash.x, splash.y, 0.026, 0.3 * bob * calm * Math.max(dt, 0.016));
+    if (splash.age < 0.267) {
+      const bob = Math.cos(splash.age * 11.8);
+      renderer.disturb(splash.x, splash.y, splash.x, splash.y, 0.026, 0.062 * bob * calm * Math.max(dt, 0.016));
       splash.age += dt;
     }
     if ((insectIn -= dt) < 0) {
-      insectIn = 2.5 + Math.random() * 6;
+      insectIn = 10 + Math.random() * 15;
       const x = Math.random() * renderer.worldW;
       const y = Math.random() * renderer.worldH;
-      renderer.disturb(x, y, x, y, 0.014, 0.0035);
+      renderer.disturb(x, y, x, y, 0.014, 0.0026);
     }
   }
 
@@ -169,7 +199,9 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
   }
   const at = { x: 0, y: 0 };
   let movedAt = 0;
-  /** A click bobs the water a few times, so several rings spread. */
+  /** Where the last piece of the mouse trail ended. */
+  const trail = { x: 0, y: 0 };
+  /** A click bobs the water once, so a few soft rings spread. */
   const splash = { x: 0, y: 0, age: 9 };
 
   function onMove(e: PointerEvent) {
@@ -183,11 +215,16 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
       const dist = Math.hypot(dx, dy);
       const speed = dist / secs;
       pointer.speed += (speed - pointer.speed) * 0.4;
-      // A trembling touch sends out a train of fine rings instead of one thick swell.
-      const tremble = 0.35 + 0.65 * Math.sin(e.timeStamp * 0.042);
-      const height = clamp(0.0016 + speed * 0.0024, 0, 0.0062) * tremble * calm;
-      renderer.disturb(pointer.x, pointer.y, at.x, at.y, 0.0145 + Math.min(speed, 3) * 0.002, height);
+      // One soft line along the path, like a fingertip. A negative radius marks a trail for RIPPLE_FS.
+      if (Math.hypot(at.x - trail.x, at.y - trail.y) > 0.035) {
+        renderer.disturb(trail.x, trail.y, at.x, at.y, -0.026, 0.00195 * clamp(0.5 + speed * 0.35, 0, 1) * calm);
+        trail.x = at.x;
+        trail.y = at.y;
+      }
       garden.push(at.x, at.y, dx / secs, dy / secs);
+    } else {
+      trail.x = at.x;
+      trail.y = at.y;
     }
     pointer.x = at.x;
     pointer.y = at.y;
@@ -228,6 +265,7 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
     if (running) schedule();
   }
 
+  padLayer.addEventListener('click', onPad);
   canvas.addEventListener('pointermove', onMove, { passive: true });
   canvas.addEventListener('pointerdown', onDown, { passive: true });
   canvas.addEventListener('pointerleave', onLeave, { passive: true });
@@ -281,6 +319,7 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
       renderer?.destroy();
       renderer = undefined;
       canvas.remove();
+      padLayer.remove();
       host.classList.remove('pond-host', 'pond-still');
     },
   };

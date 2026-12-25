@@ -7,7 +7,7 @@ export const SPINE = 14;
 export const VARIETIES = [
   'kohaku', 'showa', 'yamabuki', 'sanke', 'asagi', 'tancho', 'hariwake', 'chagoi', 'platinum', 'kujaku',
 ] as const;
-const ORDER = [0, 2, 1, 3, 4, 5, 0, 6, 9, 7, 8, 1];
+const ORDER = [0, 5, 0, 8, 3, 0, 5, 6, 0, 8, 2, 0];
 
 export interface Koi {
   variety: number;
@@ -80,7 +80,7 @@ export class School {
 
   private spawn(i: number, inside: boolean): Koi {
     const r = seeded(31 + i * 11);
-    const length = [0.37, 0.3, 0.34, 0.27][i % 4] * (0.9 + r() * 0.2);
+    const length = [0.37, 0.3, 0.34, 0.27][i % 4] * (0.9 + r() * 0.2) * 0.8;
     const k: Koi = {
       variety: ORDER[i % ORDER.length], seed: r() * 100, length, girth: 0.92 + r() * 0.2,
       x: 0, y: 0, heading: r() * TAU, turn: 0, speed: 0.08, depth: 0.2 + r() * 0.6,
@@ -154,7 +154,7 @@ export class School {
     let gx = Math.cos(k.heading + k.wander);
     let gy = Math.sin(k.heading + k.wander);
 
-    const m = 0.25;
+    const m = 0.2;
     const midX = k.x + Math.cos(k.heading) * 0.12;
     const midY = k.y + Math.sin(k.heading) * 0.12;
     if (midX < m) gx += ((m - midX) / m) * 3.4;

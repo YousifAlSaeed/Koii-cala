@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { daylight } from '../src/pond/daylight';
-import { Garden, MAX_PADS, placePads } from '../src/pond/garden';
+import { Garden, MAX_PADS } from '../src/pond/garden';
 import { BED_DRAW_FS, KOI_FS, SURFACE_FS, TIME_LOOP } from '../src/pond/shaders';
 import { MAX_KOI, School, type PointerState } from '../src/pond/school';
 
@@ -45,27 +45,59 @@ describe('shader time', () => {
   });
 });
 
+const gardenOf = (pads: number, w: number, h = 1) => {
+  const g = new Garden();
+  g.counts.pads = pads;
+  g.layout(w, h);
+  g.settle();
+  return g;
+};
+
 describe('lily pads', () => {
-  it.each([[2.8, 1], [2, 1], [1.6, 2.4], [5, 1]])('do not overlap in a %s x %s pond', (w, h) => {
-    const pads = placePads(MAX_PADS, w, h);
-    pads.forEach((a, i) => pads.slice(i + 1).forEach((b) => {
-      expect(Math.hypot(a.homeX - b.homeX, a.homeY - b.homeY)).toBeGreaterThan(a.radius + b.radius);
-    }));
+  it.each([[2.8, 1], [2, 1], [1.6, 1], [5, 1]])('do not overlap in a %s x %s pond', (w, h) => {
+    for (let n = 1; n <= MAX_PADS; n++) {
+      const g = gardenOf(n, w, h);
+      const pads = g.pads.slice(0, g.padCount);
+      pads.forEach((a, i) => pads.slice(i + 1).forEach((b) => {
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.radius + b.radius);
+      }));
+    }
   });
 
-  it('stay put when another is added', () => {
-    expect(placePads(12, 2.8, 1).slice(0, 7)).toEqual(placePads(7, 2.8, 1));
+  it('form an even zigzag', () => {
+    for (const w of [2, 4]) {
+      const g = gardenOf(9, w);
+      const pads = g.pads.slice(0, g.padCount);
+      const step = pads[1].x - pads[0].x;
+      for (let i = 1; i < pads.length; i++) {
+        expect(pads[i].x - pads[i - 1].x).toBeCloseTo(step);
+        if (i > 1) expect(pads[i].y).toBeCloseTo(pads[i - 2].y);
+        expect(Math.abs(pads[i].y - pads[i - 1].y)).toBeGreaterThan(0.25);
+      }
+    }
   });
 
-  it('drift gently and never far from home', () => {
-    const g = new Garden();
-    g.layout(2.8, 1);
-    g.counts.pads = 7;
-    for (let i = 0; i < 2000; i++) {
-      if (i < 200) g.push(g.pads[0].homeX, g.pads[0].homeY, 5, 5);
+  it('show about half as many in a narrow pond', () => {
+    expect(gardenOf(9, 4).padCount).toBe(9);
+    expect(gardenOf(9, 2).padCount).toBe(5);
+  });
+
+  it('are never moved by the mouse, while petals are', () => {
+    const g = gardenOf(9, 2.8);
+    g.counts.petals = 18;
+    const places = () => g.pads.slice(0, 9).map((p) => [p.x, p.y]);
+    const before = places();
+    const petal = { ...g.petals[0] };
+    for (let i = 0; i < 300; i++) {
+      g.push(g.pads[0].x, g.pads[0].y, 5, 5);
+      g.push(petal.x, petal.y, 5, 5);
       g.update(1 / 30, i / 30);
     }
-    for (const p of g.pads) expect(Math.hypot(p.dx, p.dy)).toBeLessThan(0.03);
+    places().forEach(([x, y], i) => {
+      expect(x).toBe(before[i][0]);
+      expect(y).toBe(before[i][1]);
+    });
+    expect(Math.hypot(g.petals[0].x - petal.x, g.petals[0].y - petal.y)).toBeGreaterThan(0.02);
   });
 });
 

@@ -6,6 +6,7 @@ import './styles/pond.css';
 import './styles/home.css';
 import './styles/calendar.css';
 import './styles/settings.css';
+import './styles/updates.css';
 import { mountCalendar } from './calendar/calendar';
 import { platform } from './core/platform';
 import { checkReminders } from './core/reminders';
@@ -13,6 +14,7 @@ import { checkDayRollover, getState, loadState, subscribe, updateSettings } from
 import type { Mount } from './core/types';
 import { mountHome } from './home/home';
 import { mountSettings } from './settings/settings';
+import { announceVersion, openUpdates } from './updates/updates';
 
 type ViewId = 'home' | 'calendar' | 'settings';
 
@@ -52,6 +54,8 @@ function show(id: ViewId) {
   }
 }
 
+const updatesButton = `<button data-act="updates">${svg('<path d="M12 4v10.5M7.8 10.5l4.2 4.2 4.2-4.2M5 19.5h14"/>')}<span>Updates</span></button>`;
+
 function renderShell() {
   app.innerHTML = `
     <header class="titlebar" data-tauri-drag-region>
@@ -66,13 +70,15 @@ function renderShell() {
     <nav aria-label="Main">
       ${(Object.keys(views) as ViewId[])
         .map((id) => `<button data-view="${id}">${svg(views[id].icon)}<span>${views[id].label}</span></button>`)
-        .join('')}
+        .join('')
+        .replace('<button data-view="settings">', (settings) => `${updatesButton}${settings}`)}
     </nav>
     <main></main>`;
 
   app.querySelector('nav')!.addEventListener('click', (e) => {
     const id = (e.target as Element).closest<HTMLElement>('[data-view]')?.dataset.view;
     if (id) show(id as ViewId);
+    if ((e.target as Element).closest('[data-act="updates"]')) openUpdates();
   });
   app.querySelector('.titlebar-controls')!.addEventListener('click', (e) => {
     const act = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
@@ -133,6 +139,7 @@ async function start() {
   platform.onVisibility((v) => v && tick());
   setInterval(tick, 30_000);
   tick();
+  if (!getState().settings.compact) announceVersion();
   initAutostart().catch((err) => console.error('Could not set up Start with Windows', err));
 }
 

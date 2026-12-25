@@ -2,6 +2,7 @@
 
 mod storage;
 mod tray;
+mod updates;
 mod window;
 
 use tauri::AppHandle;
@@ -25,15 +26,20 @@ fn main() {
             None,
         ))
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Found::default())
         .invoke_handler(tauri::generate_handler![
             storage::load_state,
             storage::save_state,
             window::apply_window,
             window::hide_window,
             window::minimize_window,
+            updates::check_update,
+            updates::install_update,
             quit
         ])
         .setup(|app| {
+            updates::clean_up();
             window::setup(app.handle())?;
             tray::setup(app.handle())?;
             Ok(())

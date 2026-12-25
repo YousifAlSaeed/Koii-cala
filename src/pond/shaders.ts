@@ -41,17 +41,23 @@ layout(std140) uniform Light {
   vec4 uDisc;     // mirrored sun or moon (slope), mirrored lantern (slope)
 };
 const float CAM = 2.1;
-vec3 lantern(vec2 p) {
-  vec2 d = p - vec2(uWorld.x * .97, uWorld.y * 1.02);
-  return uGlow.rgb * .34 / (.35 + dot(d, d) * 3.2);
+vec2 lampAt(float i) {
+  float w = 6.28318 * uWorld.z / 5000.;   // whole turns per time loop
+  vec2 home = i < .5 ? vec2(.29, .935) : vec2(.66, .17);
+  return home * uWorld.xy + vec2(sin(w * 190. + i * 2.) * .035, cos(w * 145. + i * 4.) * .022);
 }
-vec3 absorbance() { return mix(vec3(1.7, .85, 1.75), vec3(.85, .30, .38), uWorld.w); }
+vec3 lantern(vec2 p) {
+  vec2 a = p - lampAt(0.), b = p - lampAt(1.);
+  float da = dot(a, a), db = dot(b, b);
+  return uGlow.r * (vec3(3.6, 1.30, .42) * (exp(-da * 9.) + exp(-db * 9.)) + vec3(.75, .24, .06) * (exp(-da * 2.2) + exp(-db * 2.2)));
+}
+vec3 absorbance() { return mix(vec3(1.1, .45, 1.2), vec3(0.2000, 0.0500, 0.0600), uWorld.w); }
 vec3 scatter() {
-  vec3 c = mix(vec3(.027, .038, .012), vec3(.004, .024, .022), uWorld.w);
+  vec3 c = mix(vec3(.10, .15, .05), vec3(0.1100, 0.1900, 0.1800), uWorld.w);
   return c * (uAmbient.rgb * .9 + uKey.rgb * .42);
 }
 vec3 film(vec3 c) {
-  c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);
+  c *= .43; c = mix(c, 1. - .35 * exp(-(c - .65) / .35), step(.65, c));
   return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
 }
 `;
@@ -60,22 +66,28 @@ const WATER_LIGHT = `
 uniform sampler2D uCaustics, uShadow;
 float caustic(vec2 p, float blur) {
   float t = uWorld.z;
-  float a = textureLod(uCaustics, p * .92 + vec2(t * .021, t * .013), blur).r;
-  float b = textureLod(uCaustics, p.yx * vec2(1.09, -1.09) + vec2(-t * .017, t * .019), blur).r;
+  float a = textureLod(uCaustics, p * .42 + vec2(t * .008, t * .005), blur + 1.6).r;
+  float b = textureLod(uCaustics, p.yx * vec2(.55, -.55) + vec2(-t * .006, t * .007), blur + 1.8).r;
   float c = (a + b) * 3.1;
-  return c * (.3 + c * .7);
+  return .86 + .42 * smoothstep(.55, 1.9, c) + .06 * c;
 }
 // Light arriving at depth z. shade.r = lily shadow, shade.g = koi shadow.
 vec3 underLight(vec2 p, float z, vec2 shade) {
   float c = caustic(p, .4 + z * .8 + (1. - uWorld.w) * 3.);
   float strength = mix(.25, 1., uWorld.w);
   float direct = mix(1., c, strength * .8);
-  return uAmbient.rgb * (1. - .55 * shade.r) * (1. - .3 * shade.g)
-    + uKey.rgb * uDir.z * direct * (1. - .92 * shade.r) * (1. - .7 * shade.g)
-    + lantern(p);
+  vec3 cool = mix(vec3(1), vec3(.50, .78, 1.18), uDir.w);
+  vec3 sunlit = mix(uKey.rgb, vec3(dot(uKey.rgb, vec3(.3333))) * vec3(.93, 1.03, 1.05), .55 * (1. - uDir.w) * smoothstep(.35, .75, uKey.b / max(uKey.r, .001)));
+  // Low sun turns the pale water peach and rose instead of olive.
+  float dusk = (1. - smoothstep(.2, .7, uKey.b / max(uKey.r, .001)));
+  sunlit *= mix(vec3(1), vec3(1.42, 1.0, 1.45), dusk); cool *= mix(vec3(1), vec3(1.3, 1.08, 1.12), dusk);
+  sunlit = mix(sunlit, vec3(dot(sunlit, vec3(.36, .44, .20))) * vec3(1.26, 1.0, .80), dusk * 0.70);
+  return cool * uAmbient.rgb * (1. - .30 * shade.r) * (1. - .16 * shade.g)
+    + cool * sunlit * uDir.z * direct * (1. - .52 * shade.r) * (1. - .42 * shade.g)
+    + lantern(p) * (.55 * c * c * c) * (1. - .4 * shade.r);
 }
 vec2 shadeAt(vec2 p, float z) {
-  return texture(uShadow, (p + uDir.xy / uDir.z * z * .24) / uWorld.xy).rg;
+  return texture(uShadow, (p + uDir.xy / uDir.z * (z * .12 + .05)) / uWorld.xy).rg;
 }
 `;
 
@@ -139,70 +151,64 @@ void main() {
   o = vec4(vec3(min(gain * .13, .8)), 1);
 }`;
 
-/** Pond bed: river stones settled into silt. RGB colour, A water depth. */
+/** Pond bed: pale jade shallows, deeper pools with ragged edges, and mossy boulders. RGB colour, A water depth. */
 export const BED_FS = `${HEAD}${NOISE}
 in vec2 vUv; out vec4 o;
 uniform vec2 uSize;
-struct Stones { float h; vec2 id; float edge; };
-Stones stones(vec2 p, float scale, float fill) {
-  p *= scale;
-  vec2 g = floor(p);
-  Stones s = Stones(0., vec2(0), 0.);
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    vec2 c = g + vec2(x, y), r = hash2(c + scale);
-    if (hash(c * 1.7 + scale) > fill) continue;
-    vec2 d = p - c - .22 - r * .56;
-    float a = r.x * 6.28;
-    d = mat2(cos(a), -sin(a), sin(a), cos(a)) * d;
-    d.x *= 1.15 + r.y * .6;
-    d += (noise(p * 2.3 + r * 9.) - .5) * .2;
-    float q = dot(d, d) / pow(.36 + .24 * r.y, 2.);
-    float h = sqrt(max(0., 1. - q * q));
-    if (h > s.h) s = Stones(h, c, q);
-  }
-  return s;
-}
-vec4 layer(vec2 p) {
-  // height in x, stone id in yz, size class in w
-  vec4 best = vec4(fbm(p * 9.) * .18, 0, 0, 0);
-  Stones a = stones(p + 3.1, 19., .95); if (a.h * .22 > best.x) best = vec4(a.h * .22 + .02, a.id, 1);
-  Stones b = stones(p + 1.7, 10., .72); if (b.h * .42 > best.x) best = vec4(b.h * .42 + .03, b.id + 40., 2);
-  Stones c = stones(p + 9.2, 5.8, .22);  if (c.h * .8 > best.x) best = vec4(c.h * .8 + .04, c.id + 90., 3);
-  return best;
+
+float pools(vec2 p) {
+  vec2 w = p + (vec2(fbm(p * 2.1 + 4.), fbm(p * 2.1 + 19.)) - .5) * .85;
+  float f = noise(w * vec2(1.15, 1.7) + vec2(11.7000, 2.6000)) * .72 + fbm(w * 3.4) * .34;
+  vec2 q = p / uSize;
+  // More depth along the far and near banks, open shallows in the middle.
+  f += .17 * smoothstep(.70, 1., q.y) + .13 * smoothstep(.22, .0, q.y) - .16 * smoothstep(.5, .1, abs(q.y - .47)) ;
+  return f + 0.000 + (noise(p * 30.) - .5) * .018;
 }
 vec4 bed(vec2 p) {
-  float e = .0035;
-  vec4 s = layer(p);
-  vec2 slope = vec2(layer(p + vec2(e, 0)).x, layer(p + vec2(0, e)).x) - s.x;
-  vec3 n = normalize(vec3(-slope / e * .05, 1));
-  // Fine grain is rotated so its lattice never lines up with the pixels.
-  vec2 gp = mat2(.8, .6, -.6, .8) * p + 2.7;
-  float r = hash(s.yz + 5.), r2 = hash(s.yz + 17.);
-  vec3 warm = mix(vec3(.13, .098, .062), vec3(.21, .175, .125), r2), cool = mix(vec3(.045, .052, .048), vec3(.115, .12, .105), r2);
-  vec3 stone = r > .55 ? warm : cool;
-  if (r > .94) stone = vec3(.32, .30, .25);
-  if (r2 < .1) stone = vec3(.15, .075, .045);
-  stone *= .72 + .55 * fbm(gp * 46. + r * 30.);
-  stone *= .9 + .2 * noise(gp * 230.);
-  vec3 silt = mix(vec3(.042, .038, .022), vec3(.095, .08, .046), fbm(gp * 24.)) * (.8 + .4 * noise(gp * 190.));
-  float size = s.w;
-  vec3 col = size > .5 ? stone : silt;
-  // Fine silt dusts the stones and pools between them.
-  col = mix(col, silt, smoothstep(.36, .62, fbm(gp * 4. + 4.)) * .85);
-  col *= .35 + .65 * smoothstep(0., .3, s.x);
-  col *= .5 + .62 * max(0., dot(n, normalize(vec3(-.35, .55, .8))));
-  vec2 q = p / uSize * 2. - 1.;
-  q.x *= mix(1., uSize.x / uSize.y, .15);
-  float bowl = 1. - smoothstep(.3, 1.35, length(q * vec2(.95, .92)) + (fbm(p * 2.) - .5) * .5);
-  float depth = clamp(.34 + .72 * bowl - s.x * .1, 0., 1.);
-  return vec4(col, depth);
+  float f = pools(p), deep = smoothstep(.575, .600, f), heart = smoothstep(.60, .86, f);
+  float soft = fbm(p * 2.6 + 11.);
+  vec3 shallow = mix(vec3(0.4200, 0.6600, 0.5800), vec3(0.7200, 0.8400, 0.7200), smoothstep(.32, .66, soft));
+  shallow = mix(shallow, vec3(0.2800, 0.5600, 0.5400), smoothstep(.47, .58, f) * .6);
+  vec3 blue = mix(vec3(0.0950, 0.3700, 0.4200), vec3(0.0350, 0.2150, 0.3000), heart);
+  blue = mix(blue, vec3(0.1600, 0.4400, 0.4600), smoothstep(.5, .7, fbm(p * 4. + 31.)) * .4);
+  vec3 col = mix(shallow, blue, deep);
+  float d = mix(.10, .75, deep);
+  // Stepping spots scattered around the pools.
+  for (int k = 0; k < 2; k++) {
+    float sc = k == 0 ? 9. : 17.;
+    vec2 g = floor(p * sc);
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      vec2 c = g + vec2(x, y), r = hash2(c + sc), at = (c + .2 + .6 * r) / sc;
+      float near = smoothstep(.38, .57, noise(at * vec2(1.6, 2.2) + 3.) * .5 + noise(at * 3.7) * .3 + .1);
+      if (hash(c * 1.3 + sc) > near * .20) continue;
+      vec2 e = (p - at) * sc; float a = r.x * 6.28;
+      e = mat2(cos(a), -sin(a), sin(a), cos(a)) * e; e.x *= 1.5;
+      float m = smoothstep(.30 + .12 * r.y, .22 + .12 * r.y, length(e) + (noise(p * 40.) - .5) * .06);
+      col = mix(col, mix(vec3(0.3600, 0.5600, 0.5200), vec3(0.1000, 0.3200, 0.3700), deep), m * .5);
+    }
+  }
+  // Boulders: x, y (0-1), size, turn.
+  vec4 B[7] = vec4[7](vec4(0.1300, 0.3000, 0.1000, 0.3000), vec4(0.3800, 0.7400, 0.1300, -0.2000), vec4(0.6000, 0.2400, 0.1550, 0.2000), vec4(0.8000, 0.6600, 0.1200, -0.3000), vec4(0.7000, 0.8200, 0.0600, 0.5000), vec4(0.2700, 0.1300, 0.0750, 0.1000), vec4(0.4600, 0.4200, 0.0600, 0.4000));
+  float lumps = fbm(p * 14.), face = fbm(p * 9. + 5.), mossy = fbm(p * 7. + 3.), tuftN = fbm(p * 30.);
+  for (int i = 0; i < 7; i++) {
+    vec2 e = p - B[i].xy * uSize; float a = B[i].w;
+    e = mat2(cos(a), -sin(a), sin(a), cos(a)) * e / B[i].z;
+    e += (vec2(noise(e * 1.4 + float(i) * 7.), noise(e * 1.4 + float(i) * 7. + 40.)) - .5) * .5;
+    e.y *= 1.28;
+    float q = pow(pow(abs(e.x), 2.7) + pow(abs(e.y), 2.7), 1. / 2.7);
+    vec2 so = e + vec2(-.10, .16); float sh = pow(pow(abs(so.x), 2.7) + pow(abs(so.y), 2.7), 1. / 2.7);
+    col *= 1. - .30 * smoothstep(1.16, .86, sh);
+    float in_ = smoothstep(1.0, .955, q);
+    vec3 rock = mix(vec3(0.1600, 0.1800, 0.2000), vec3(0.3800, 0.4000, 0.4000), smoothstep(-.8, .9, e.y - e.x * .35 + (lumps - .5) * .8));
+    rock *= .88 + .24 * smoothstep(.45, .55, face);
+    float moss = smoothstep(.50, .66, mossy + -0.050 + .16 * (1. - q));
+    rock = mix(rock, mix(vec3(0.2200, 0.3200, 0.1200), vec3(0.4600, 0.5500, 0.2000), tuftN), moss * .85);
+    rock = mix(rock, vec3(.40, .55, .56), smoothstep(.82, .97, q) * .22);
+    col = mix(col, rock, in_); d = mix(d, .25, in_);
+  }
+  return vec4(col, d);
 }
-void main() {
-  vec2 p = vUv * uSize, px = fwidth(p) * .25;
-  vec4 c = bed(p + px * vec2(-1.5, -.5)) + bed(p + px * vec2(.5, -1.5)) + bed(p + px * vec2(1.5, .5)) + bed(p + px * vec2(-.5, 1.5));
-  c *= .25;
-  o = vec4(sqrt(c.rgb), c.a);
-}`;
+void main() { vec4 c = bed(vUv * uSize); o = vec4(sqrt(c.rgb), c.a); }`;
 
 /** One koi seen from above, snout at the left. */
 export const SKIN_FS = `${HEAD}${NOISE}
@@ -210,14 +216,14 @@ in vec2 vUv; out vec4 o;
 uniform int uKind; uniform float uSeed;
 float blotch(vec2 q, float scale, float amount, float soft) {
   q += (vec2(noise(q * 9. + uSeed), noise(q * 9. + uSeed + 50.)) - .5) * .05;
-  return smoothstep(-soft, soft, noise(q * scale + uSeed * 3.7) * .7 + noise(q * scale * 2.3 + uSeed) * .3 - 1. + amount);
+  return smoothstep(-soft, soft, noise(q * scale * .8 + uSeed * 3.7) * .86 + noise(q * scale * 2. + uSeed) * .14 - 1. + amount);
 }
 void main() {
   float x = vUv.x, v = vUv.y * 2. - 1., av = abs(v);
   float wide = .1 * sqrt(clamp(x * 6., 0., 1.)) * mix(1., .3, smoothstep(.35, 1., x));
   vec2 q = vec2(x * .8, v * wide);          // physical position on the body
   float head = 1. - smoothstep(.185, .215, x + av * av * .03);
-  vec3 white = vec3(.62, .59, .53), hi = mix(vec3(.56, .030, .004), vec3(.72, .080, .007), hash(vec2(uSeed, 2)));
+  vec3 white = vec3(.90, .88, .84), hi = mix(vec3(.72, .055, .025), vec3(.86, .17, .03), hash(vec2(uSeed, 2)));
   vec3 ink = vec3(.018, .02, .026);
   float back = 1. - smoothstep(.78, .97, av + (noise(q * 40.) - .5) * .2);
   float red = blotch(q, 7.5, .5, .012) * back * smoothstep(.035, .06, x + av * .02) * (1. - smoothstep(.9, .95, x));
@@ -230,7 +236,7 @@ void main() {
     float w = blotch(q + 3., 8., .5, .02), r = blotch(q + 21., 8., .5, .015);
     col = mix(ink, white, w); col = mix(col, hi * .9, r * smoothstep(.1, 1., w + .35));
     col = mix(col, ink, blotch(q + 5., 12., .4, .015));
-  } else if (uKind == 2) { col = mix(vec3(.70, .36, .03), vec3(.82, .50, .085), fbm(q * 30.)); metal = 1.; net = .35; }
+  } else if (uKind == 2) { col = mix(vec3(.88, .42, .04), vec3(.93, .52, .08), fbm(q * 12.)); net = .1; }
   else if (uKind == 3) { col = mix(white, hi, red); col = mix(col, ink, sumi * (1. - head)); }
   else if (uKind == 4) {
     col = mix(vec3(.05, .085, .125), vec3(.15, .21, .26), .35 + .4 * noise(q * 20.));
@@ -253,9 +259,9 @@ void main() {
   float rim = smoothstep(.42, .66, arc);
   float body = (1. - head) * (1. - smoothstep(.93, 1., x));
   float glint = (1. - smoothstep(.1, .5, arc)) * hash(vec2(row, floor(g.x)) + uSeed);
-  col *= 1. - body * rim * mix(.24, .55, net);
+  col *= 1. - body * rim * mix(.0, .16, net);
   col = mix(col, vec3(.40, .46, .50), body * rim * net * .2);
-  col *= 1. + body * glint * (.1 + .32 * metal);
+  col *= 1. + body * glint * .03;
   // Spine ridge and the shadow line beside it.
   col *= 1. - .16 * (1. - smoothstep(.0, .07, av)) * smoothstep(.24, .3, x);
 
@@ -272,92 +278,6 @@ void main() {
   o = vec4(sqrt(clamp(col, 0., 1.)), metal);
 }`;
 
-/**
- * Lily pads (columns 0-3) and lotus blossoms (4-5).
- * Top row: colour + coverage. Bottom row: surface slope for lighting.
- */
-export const PLANTS_FS = `${HEAD}${NOISE}
-in vec2 vUv; out vec4 o;
-float H = 0.;   // surface height, filled in by the drawings
-float ANG(float a) { return atan(sin(a), cos(a)); }
-
-vec4 pad(vec2 p, float id) {
-  float r = length(p), a = atan(p.y, p.x), k = id * 31.7;
-  float edge = .93 + .016 * sin(a * 5. + k) + .012 * sin(a * 11. + k * 2.) + .006 * noise(vec2(a * 14., k));
-  // The notch: two rounded lobes parting towards the stem.
-  float cut = abs(ANG(a)) - mix(.10, .25, hash(vec2(id, 4))) * smoothstep(-.1, .9, r) - .02;
-  float lobe = smoothstep(.72, 1., r) * .16 * exp(-abs(cut) * 9.);
-  float cover = smoothstep(.006, -.006, r - edge + lobe) * smoothstep(-.004, .012, cut * r);
-  // Veins fork on their way out.
-  float n = 17., bend = (noise(vec2(r * 4., k)) - .5) * .06;
-  float fa = (a + bend) / 6.2832 * n, cell = abs(fract(fa) - .5);
-  float vein = 1. - smoothstep(.0, .02 + .012 / max(r, .1), cell / max(r, .1) * r * .9);
-  float split = smoothstep(.34, .95, r) * .3;
-  float fork = 1. - smoothstep(.0, .035, abs(cell - split));
-  fork *= smoothstep(.36, .45, r) * .75;
-  float veins = max(vein * (1. - smoothstep(.55, .9, r) * .6), fork) * (1. - smoothstep(.86, .93, r));
-  float web = noise(p * 26. + k) * .6 + noise(p * 60.) * .4;
-  float m = fbm(p * 2.4 + k);
-  vec3 deep = mix(vec3(.014, .062, .018), vec3(.028, .092, .02), hash(vec2(id, 8)));
-  vec3 fresh = mix(vec3(.05, .145, .03), vec3(.085, .18, .034), hash(vec2(id, 9)));
-  vec3 col = mix(deep, fresh, smoothstep(.25, .75, m) * .75 + .12 * web);
-  col = mix(col, vec3(.15, .26, .075), veins * .4);
-  col = mix(col, vec3(.17, .25, .08), (1. - smoothstep(.0, .1, r)) * .8);
-  float age = smoothstep(.52, .72, fbm(p * 3.1 + k + 20.) * .75 + r * .3);
-  col = mix(col, vec3(.17, .125, .025), age * .5 * smoothstep(.4, .9, r));
-  col = mix(col, vec3(.11, .04, .018), smoothstep(.86, .93, r + .03 * noise(vec2(a * 9., k))) * .6);
-  col *= 1. - .35 * smoothstep(.72, .9, noise(p * 9. + k * 3.)) * smoothstep(.3, .6, r);
-  H = -veins * .02 + m * .1 + .05 * smoothstep(.8, .93, r) + web * .008;
-  // Dew
-  for (int i = 0; i < 9; i++) {
-    vec2 h = hash2(vec2(i, id + 60.)), d = p - vec2(cos(h.x * 6.28), sin(h.x * 6.28)) * (.2 + .6 * h.y);
-    float s = .014 + .03 * hash(vec2(i, id + 80.)) * h.y, q = length(d) / s;
-    if (q < 1.) { H += sqrt(1. - q * q) * s * 1.3; col = mix(col * 1.35, col * .62, smoothstep(-.8, .8, dot(d, vec2(-.5, .8)) / s)); }
-  }
-  return vec4(col, cover);
-}
-
-vec4 lotus(vec2 p, float id) {
-  vec4 c = vec4(0);
-  float shade = 0.;
-  vec3 tip = id < .5 ? vec3(.60, .085, .20) : vec3(.80, .42, .48), base = id < .5 ? vec3(.93, .62, .68) : vec3(.95, .9, .86);
-  for (int ring = 0; ring < 4; ring++) {
-    float R = float(ring), n = ring == 3 ? 6. : 8., len = mix(.95, .42, R / 3.), w = mix(.25, .15, R / 3.);
-    for (float i = 0.; i < n; i++) {
-      float j = hash(vec2(i + R * 13., id)), a = (i + R * .5 + (j - .5) * .28) / n * 6.2832;
-      vec2 d = vec2(dot(p, vec2(cos(a), sin(a))), dot(p, vec2(-sin(a), cos(a))));
-      float L = len * (.9 + .16 * j), x = d.x / L;
-      if (x < 0. || x > 1.05) continue;
-      float hw = w * pow(max(sin(3.1416 * pow(x, .82) * .98), 0.), .72) * mix(1., .86, x);
-      float e = hw - abs(d.y), v = d.y / max(hw, .001);
-      float cover = smoothstep(0., .012, e);
-      // Each petal darkens what lies under its edge.
-      c.rgb *= 1. - .36 * smoothstep(-.08, .0, e) * (1. - cover) * smoothstep(1.05, .8, x);
-      vec3 col = mix(base, tip, smoothstep(.25, 1., x + v * v * .22));
-      col *= .74 + .3 * x + .1 * (1. - v * v);
-      col *= 1. - .1 * smoothstep(.6, 1., abs(sin(v * 9.))) * (1. - x * .5);
-      col = mix(col, vec3(.8, .75, .35), (1. - smoothstep(.0, .4, x)) * .35);
-      c.rgb = mix(c.rgb, col, cover); c.a = max(c.a, cover);
-      H = mix(H, .1 * R + .24 * x * x + .12 * v * v, cover);
-    }
-  }
-  float r = length(p), a = atan(p.y, p.x);
-  float st = smoothstep(.2, .19, r + .02 * sin(a * 34.));
-  c.rgb = mix(c.rgb, vec3(.90, .55, .07) * (.55 + .5 * abs(sin(a * 17.))), st);
-  c.rgb = mix(c.rgb, vec3(.55, .56, .12) * (1. - .35 * smoothstep(.02, .012, abs(fract(r * 16.) - .5) * .1)), smoothstep(.105, .09, r));
-  return c;
-}
-
-void main() {
-  vec2 g = vUv * vec2(6, 2);
-  vec2 p = (fract(g) * 2. - 1.) * 1.04;
-  float id = floor(g.x);
-  vec4 c = id < 3.5 ? pad(p, id) : lotus(p, id - 4.);
-  if (g.y > 1.) { o = vec4(sqrt(c.rgb), c.a); return; }
-  vec2 s = clamp(vec2(dFdx(H) / dFdx(p.x), dFdy(H) / dFdy(p.y)), -1.5, 1.5);
-  o = vec4(s / 3. + .5, 0, 1);
-}`;
-
 // ---------------------------------------------------------------- every frame
 
 /** Water surface as a height field. R height, G previous height, in world units. */
@@ -366,19 +286,33 @@ in vec2 vUv; out vec4 o;
 uniform sampler2D uHeight;
 uniform vec2 uWorldSize; uniform float uSpeed; uniform int uDrops;
 uniform vec4 uSegment[10]; uniform vec2 uPush[10];
+
 void main() {
-  ivec2 c = ivec2(gl_FragCoord.xy), m = textureSize(uHeight, 0) - 1;
+  ivec2 c = ivec2(gl_FragCoord.xy), m = textureSize(uHeight, 0) - 1, lo = max(c - 1, ivec2(0)), hi = min(c + 1, m);
   vec2 h = texelFetch(uHeight, c, 0).rg;
-  float around = texelFetch(uHeight, ivec2(max(c.x - 1, 0), c.y), 0).r + texelFetch(uHeight, ivec2(min(c.x + 1, m.x), c.y), 0).r
-    + texelFetch(uHeight, ivec2(c.x, max(c.y - 1, 0)), 0).r + texelFetch(uHeight, ivec2(c.x, min(c.y + 1, m.y)), 0).r;
-  float next = h.r + (h.r - h.g) * .986 + uSpeed * (around - 4. * h.r);
-  next *= .9975;
+  vec2 side = texelFetch(uHeight, ivec2(lo.x, c.y), 0).rg + texelFetch(uHeight, ivec2(hi.x, c.y), 0).rg
+    + texelFetch(uHeight, ivec2(c.x, lo.y), 0).rg + texelFetch(uHeight, ivec2(c.x, hi.y), 0).rg;
+  vec2 corner = texelFetch(uHeight, lo, 0).rg + texelFetch(uHeight, hi, 0).rg
+    + texelFetch(uHeight, ivec2(lo.x, hi.y), 0).rg + texelFetch(uHeight, ivec2(hi.x, lo.y), 0).rg;
+  // Diagonals included, so rings stay round.
+  vec2 bend = (4. * side + corner - 20. * h) / 6.;
+  float next = h.r + (h.r - h.g) * .9775 + .0525 * (bend.r - bend.g) + uSpeed * bend.r;
+  next *= .99475;
+  ivec2 e = min(c, m - c);
+  float bank = 1. - clamp(float(min(e.x, e.y)) / 18., 0., 1.);
+  next *= 1. - .12 * bank * bank * bank;
   vec2 p = vUv * uWorldSize;
   for (int i = 0; i < uDrops; i++) {
     vec2 a = uSegment[i].xy, ab = uSegment[i].zw - a, pa = p - a;
     float d = length(pa - ab * clamp(dot(pa, ab) / max(dot(ab, ab), 1e-8), 0., 1.)) / uPush[i].x;
-    // A dent with a raised rim, so no water is created.
-    next -= uPush[i].y * (1. - d * d) * exp(-d * d);
+    float push = uPush[i].y;
+    if (uPush[i].x < 0.) {
+      // A mouse trail: pieces cross-fade where they meet, so they add up to one even line.
+      float r = -uPush[i].x, len = max(length(ab), 1e-5), along = dot(pa, ab) / len;
+      d = abs(pa.x * ab.y - pa.y * ab.x) / (len * r);
+      push *= smoothstep(-r, r, along) - smoothstep(-r, r, along - len);
+    }
+    next -= push * (1. - d * d) * exp(-d * d);
   }
   o = vec4(clamp(next, -.05, .05), h.r, 0, 1);
 }`;
@@ -390,12 +324,32 @@ void main() {
   vec2 p = vUv * uWorld.xy;
   vec4 bed = texture(uBed, p / uBedSize);
   vec3 col = bed.rgb * bed.rgb;
+  {
+    float w = 6.28318 * uWorld.z / 5000.;
+    vec2 path = vec2(.70 + .16 * sin(w * 61.), .46 + .20 * sin(w * 97. + 1.));
+    vec2 dir = normalize(vec2(.16 * 61. * cos(w * 61.) * uWorld.x, .20 * 97. * cos(w * 97. + 1.)) + 1e-3);
+    vec2 mid = path * uWorld.xy, away = p - mid;
+    if (dot(away, away) < .09) {
+      for (float i = 0.; i < 11.; i++) {
+        vec2 r = fract(sin(vec2(i * 12.99 + 1., i * 78.23 + 2.)) * 4375.85) - .5;
+        vec2 at = mid + r * vec2(.40, .34) + .012 * vec2(sin(w * 900. + i * 2.), cos(w * 760. + i * 3.));
+        float turn = (r.x + r.y) * .9 + .15 * sin(w * 700. + i);
+        vec2 f = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * dir;
+        vec2 e = vec2(dot(p - at, f), dot(p - at, vec2(-f.y, f.x)));
+        e.y += .0022 * sin(w * 7000. + i * 2. - e.x * 160.) * smoothstep(.01, -.02, e.x);
+        float along = (e.x + .022) / .040;
+        float wide = along < .22 ? mix(.0048, .0010, along / .22) : .0046 * sqrt(max(0., 1. - pow((along - .72) / .5, 2.)));
+        float m = step(0., along) * step(along, 1.) * smoothstep(wide + .0012, wide - .0006, abs(e.y));
+        col = mix(col, vec3(.030, .085, .125), m * .85);
+      }
+    }
+  }
   float murk = 1. - uWorld.w;
   float algae = texture(uNoise, p * .7).b * .6 + texture(uNoise, p * 2.6).a * .4;
   col = mix(col, vec3(.05, .085, .02) * (.6 + algae), smoothstep(.75 - murk * .5, 1.05 - murk * .45, algae) * murk * .95);
   float d = bed.a;
   vec3 T = exp(-absorbance() * d * 1.9);
-  o = vec4(sqrt(col * underLight(p, d, shadeAt(p, d)) * T + scatter() * (1. - T)), 1);
+  o = vec4(sqrt((col * underLight(p, d, shadeAt(p, d)) * T + scatter() * (1. - T)) * .33), 1);
 }`;
 
 /** Bends a flat koi along its spine. Parts: 0 body, 1 tail, 2 dorsal, 3 pectoral, 4 pelvic fins. */
@@ -427,7 +381,7 @@ void koiVertex() {
   } else if (part == 1) {
     pos = spineAt(.76 + s * .24, fwd);
     vAcross = vec2(-fwd.y, fwd.x);
-    float flare = .021 + (.05 + .022 * uMove.x) * pow(s, .8);
+    float flare = .021 + (.05 + .022 * uMove.x) * pow(s, .8) * 1.25;
     pos += vAcross * (v * flare + uMove.y * s * s * .02) * len * fat;
   } else if (part == 2) {
     pos = spineAt(.29 + s * .3, fwd);
@@ -480,23 +434,23 @@ void main() {
       alpha = smoothstep(tip, tip - .1, s) * (1. - smoothstep(.86, 1., av));
       vec3 root = texture(uSkins, vec2(.97, (uRow + .5) / 12.)).rgb;
       col = mix(root * root, col, smoothstep(.0, .3, s));
-      alpha *= mix(.95, .42 + .22 * ray, smoothstep(.0, .55, s));
+      alpha *= mix(.95, .66 + .12 * ray, smoothstep(.0, .55, s));
     } else if (vPart == 2) {
       alpha = .62 * (1. - av * av) * smoothstep(0., .1, s) * (1. - smoothstep(.85, 1., s));
     } else {
       alpha = (1. - smoothstep(.82, 1., s)) * (1. - smoothstep(.86, 1., av)) * mix(.8, .36 + .2 * ray, s);
     }
   }
-  float z = uFish.z * .72;
+  float z = uFish.z * .34;
   vec3 light = underLight(vPos, z * .6, shadeAt(vPos, z * .7) * vec2(1, 0));
   float lit = max(0., dot(n, uDir.xyz)) / uDir.z;
-  light *= .3 + .7 * mix(n.z, lit, .5);
+  light *= .76 + .24 * mix(n.z, lit, .5);
   col *= light;
   vec3 h = normalize(uDir.xyz + vec3(0, 0, 1));
-  col += (uKey.rgb * .16 + uAmbient.rgb * .05) * pow(max(0., dot(n, h)), 26.) * (.35 + metal) * (vPart == 0 ? 1. : 0.) * (1. - uFish.z * .6);
+  col += (uKey.rgb * .05 + uAmbient.rgb * .03) * pow(max(0., dot(n, h)), 26.) * (.35 + metal) * (vPart == 0 ? 1. : 0.) * (1. - uFish.z * .6);
   vec3 T = exp(-absorbance() * z * 1.45);
   col = col * T + scatter() * (1. - T);
-  o = vec4(sqrt(col), alpha * uFish.w);
+  o = vec4(sqrt(col * .33), alpha * uFish.w);
 }`;
 
 /** Soft shadows on the bed, drawn small. R lily pads, G koi. */
@@ -542,6 +496,7 @@ void main() {
     texture(uHeight, (at + e.xy) / uWorld.xy).r - texture(uHeight, (at - e.xy) / uWorld.xy).r,
     texture(uHeight, (at + e.yx) / uWorld.xy).r - texture(uHeight, (at - e.yx) / uWorld.xy).r) / aPlace.z;
   float bob = texture(uHeight, at / uWorld.xy).r;
+  if (aLook.x < 5.5) { slope = vec2(0); bob = 0.; }
   vRot = vec2(cos(aPlace.w), sin(aPlace.w));
   vP = aCorner * 1.04;
   vec2 r = mat2(vRot.x, vRot.y, -vRot.y, vRot.x) * vP;
@@ -558,7 +513,7 @@ void main() {
   if (vLook.x < 5.5) {
     vec2 c = (vP / 1.04 * .5 + .5) * vec2(1. / 6., .5) + vec2(floor(vLook.x + .5) / 6., 0);
     vec4 t = texture(uPlants, c + vec2(0, .5));
-    col = t.rgb * t.rgb; alpha = t.a * step(max(abs(vP.x), abs(vP.y)), 1.01);
+    col = t.rgb / max(t.a, .004); col *= col; alpha = t.a * step(max(abs(vP.x), abs(vP.y)), 1.01);
     slope = (texture(uPlants, c, .8).rg - .5) * 2.4;
   } else {
     // Loose cherry petal: a cupped oval with a nick at the tip.
@@ -566,7 +521,7 @@ void main() {
     float w = .74 * sqrt(max(0., 1. - q.x * q.x)) * (1. - .28 * q.x) - .22 * smoothstep(.6, 1., q.x) * (1. - smoothstep(0., .3, abs(q.y)));
     float e = w - abs(q.y);
     alpha = smoothstep(0., max(fwidth(q.y) * 1.6, .001), e);
-    col = mix(vec3(.93, .66, .70), vec3(.88, .40, .50), smoothstep(.2, -1., q.x)) * (vLook.x > 7.5 ? vec3(1.05, 1.15, 1.1) : vec3(1));
+    col = mix(vec3(0.9700, 0.7200, 0.7800), vec3(0.9200, 0.4800, 0.6000), smoothstep(.2, -1., q.x)) * (vLook.x > 7.5 ? vec3(1.05, 1.15, 1.1) : vec3(1));
     slope = q * .45;
   }
   slope = mat2(vRot.x, vRot.y, -vRot.y, vRot.x) * slope + vTilt * 1.4;
@@ -581,13 +536,39 @@ void main() {
     // Each leaf leans its own way, so some mirror the sky and some stay deep green.
     vec2 lean = vec2(cos(vLook.z * 40.), sin(vLook.z * 40.));
     float side = dot(mat2(vRot.x, vRot.y, -vRot.y, vRot.x) * vP, normalize(lean + normalize(uDir.xy)));
-    col *= .82 + .3 * side;
-    col += (uSky.rgb * .05 + uKey.rgb * .022) * smoothstep(-.1, 1., side - slope.x * .4 - slope.y * .4);
+    col *= .97 + .08 * side;
+    col += (uSky.rgb * .02 + uKey.rgb * .01) * smoothstep(-.1, 1., side - slope.x * .4 - slope.y * .4);
   }
-  col += (uKey.rgb * .10 * pow(max(0., dot(n, h)), 40.) + uSky.rgb * .022) * (leaf ? 1. : .3);
+  col += (uKey.rgb * .02 * pow(max(0., dot(n, h)), 40.) + uSky.rgb * .022) * (leaf ? 1. : .3);
   if (leaf) col *= mix(1., .9, smoothstep(.7, 1., length(vP)));
   alpha *= smoothstep(0., .15, vLook.y);
   o = vec4(film(col), alpha);
+}`;
+
+/** Branches and flowers on the banks, swaying a little, with two paper lanterns glowing on top at night. */
+export const BANK_FS = `${HEAD}${LIGHT}
+
+in vec2 vUv; out vec4 o; uniform sampler2D uBank;
+void main() {
+  vec2 p = vUv * uWorld.xy;
+  float w = 6.28318 * uWorld.z / 5000.;
+  float sway = sin(w * 620. + p.x * 5.) * .0045 * smoothstep(.0, .35, p.y);
+  vec4 b = texture(uBank, vUv + vec2(sway / uWorld.x, 0));
+  vec3 c = b.rgb / max(b.a, .004); c *= c;
+  c = film(c * (uAmbient.rgb + uKey.rgb * .82 + lantern(p) * .8));
+  o = vec4(c, b.a);
+  for (float i = 0.; i < 2.; i++) {
+    vec2 d = p - lampAt(i); float a = .35 + i * .5 + .12 * sin(w * 240. + i * 3.);
+    vec2 e = abs(mat2(cos(a), -sin(a), sin(a), cos(a)) * d);
+    float box = length(max(e - .022, 0.)) + min(max(e.x, e.y) - .022, 0.) - .009;
+    float on = smoothstep(.08, .22, uGlow.r);
+    float halo = exp(-max(box, 0.) * 26.) * .55 * on;
+    vec3 paper = mix(vec3(1., .74, .26), vec3(1., .97, .74), smoothstep(.0, -.030, box));
+    paper *= 1. - .22 * smoothstep(.0025, .0008, min(e.x, e.y));
+    float body = smoothstep(.0015, -.0015, box) * on;
+    o = vec4(mix(o.rgb, vec3(1., .68, .28), halo * (1. - o.a * .5)), max(o.a, halo));
+    o = mix(o, vec4(paper, 1), body);
+  }
 }`;
 
 /** The surface itself: refraction, reflection, sparkle. */
@@ -606,43 +587,43 @@ void main() {
 
   vec4 w1 = texture(uNoise, p * .55 + vec2(t * .012, t * .008));
   vec4 w2 = texture(uNoise, p.yx * 1.35 + vec2(-t * .021, t * .016));
-  vec2 breeze = ((w1.rg - .5) * .11 + (w2.gr - .5) * .06) * uCalm;
+  vec2 breeze = ((w1.rg - .5) * .07 + (w2.gr - .5) * .025) * uCalm;
   vec2 slope = ripple + breeze;
 
-  vec2 uv = clamp(vUv - slope * vec2(uWorld.y / uWorld.x, 1.) * .07, .001, .999);
+  vec2 uv = clamp(vUv - slope * vec2(uWorld.y / uWorld.x, 1.) * .05, .001, .999);
   vec3 col = texture(uUnder, uv).rgb;
-  col *= col;
+  col *= col * 3.;
   // Crests focus light on the bed, troughs spread it.
-  col *= clamp(1. - curve * .035 * (.35 + .65 * uWorld.w), .55, 1.9);
+  col *= clamp(1. - curve * .016 * (.35 + .65 * uWorld.w), .55, 1.9);
 
   // Where a mirrored ray leaves the surface, as a slope across the sky.
   vec2 s = (p - uWorld.xy * .5) / CAM + 2. * slope;
   float foliage = texture(uNoise, s * .55 + vec2(.13, t * .0012)).b * .65 + texture(uNoise, s * 1.9 + vec2(t * .004, .4)).a * .35;
-  vec3 mirror = uSky.rgb * mix(.28, 1.15, smoothstep(.36, .66, foliage));
+  vec3 mirror = uSky.rgb * vec3(2.3000, 1.9500, 2.1000) * mix(.35, 1.25, smoothstep(.44, .60, foliage));
   float grazing = length(s - vec2(0, -.35));
-  float fresnel = .02 + .075 * pow(clamp(grazing, 0., 1.4), 1.6);
+  float fresnel = .04 + .06 * pow(clamp(grazing, 0., 1.4), 1.6);
   float lily = texture(uShadow, vUv).r;
   col = mix(col, mirror, fresnel * (1. - lily * .5));
 
-  vec2 toDisc = s - uDisc.xy - (breeze * 1.4 + ripple * 1.2) * uKey.w;
+  vec2 toDisc = s - mix(uDisc.xy, vec2(uWorld.x * 0.265, uWorld.y * .40) / CAM, uKey.w) - (breeze * 1.4 + ripple * 1.2) * uKey.w;
   float moon = uKey.w;
   float d = length(toDisc);
-  float sun = exp(-d * d * 260.) * 1.1 + exp(-d * d * 30.) * .06;
+  float sun = exp(-d * d * 30.) * .08;
   // Thin, wide patches of facing water break the mirrored lights into glints.
   float glints = smoothstep(.36, .62, texture(uNoise, p * vec2(1.8, 5.) + vec2(t * .006, t * .014)).a);
-  float disc = smoothstep(.024, .010, d) * mix(.08, .22, glints) + exp(-d * d * 500.) * .03 * glints + exp(-d * 16.) * .022;
+  float disc = smoothstep(.030, .0265, d) * mix(1.0, 1.2, glints) + exp(-d * d * 500.) * .03 * glints + exp(-d * 12.) * .16;
   // Never blended: both are zero at the handover, and sun glare must not show around a rising moon.
   col += (moon > 0. ? vec3(.78, .86, 1.) * disc * moon : uKey.rgb * sun) * (1. - lily * .7);
   // The lantern is only a faint warm shimmer.
   vec2 lamp = s - uDisc.zw;
-  col += uGlow.rgb * (exp(-dot(lamp * vec2(58, 32), lamp * vec2(58, 32))) * .07 * glints + exp(-dot(lamp * vec2(17, 13), lamp * vec2(17, 13))) * .012);
+  col += uGlow.rgb * (exp(-dot(lamp * vec2(58, 32), lamp * vec2(58, 32))) * .07 * glints + exp(-dot(lamp * vec2(17, 13), lamp * vec2(17, 13))) * .0) * .0;
   // Slopes facing the light catch a thin highlight, which is what makes ripples read as wet.
   float facing = dot(ripple, normalize(uDir.xy + 1e-4));
-  col += (uSky.rgb * .14 + uKey.rgb * .05) * smoothstep(.05, .5, facing);
-  col *= 1. - .15 * smoothstep(.05, .5, -facing);
+  col += (uSky.rgb * .30 + uKey.rgb * .08) * smoothstep(.03, .42, facing);
+  col *= 1. - .11 * smoothstep(.03, .42, -facing);
 
   vec2 q = vUv - .5;
-  col *= 1. - dot(q, q) * .42;
+  col *= 1. - dot(q, q) * .16;
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   o = vec4(film(col) + (grain - .5) / 255., 1);
 }`;

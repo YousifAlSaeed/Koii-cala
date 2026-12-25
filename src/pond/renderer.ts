@@ -3,6 +3,7 @@ import type { Daylight } from './daylight';
 import { Garden, MAX_FIREFLIES, MAX_LOTUS, MAX_PADS, MAX_PETALS, type Floater } from './garden';
 import { MAX_KOI, VARIETIES, type Koi, type School } from './school';
 import { seeded } from './random';
+import { paintBank, paintPlants } from './art';
 import * as glsl from './shaders';
 
 const DPR_CAP: Record<PondQuality, number> = { eco: 1, balanced: 1.25, high: 1.5 };
@@ -59,6 +60,7 @@ export class PondRenderer {
   private skinTex!: WebGLTexture;
   private plantTex!: WebGLTexture;
   private bed?: Target;
+  private bank?: Target;
   private bedW = 1;
   private bedH = 1;
   private under?: Target;
@@ -116,7 +118,7 @@ export class PondRenderer {
       [glsl.KOI_SHADOW_VS, glsl.KOI_SHADOW_FS], [glsl.PLANT_VS, glsl.PLANT_FS],
       [glsl.PLANT_SHADOW_VS, glsl.PLANT_SHADOW_FS], [full, glsl.SURFACE_FS], [glsl.FIREFLY_VS, glsl.FIREFLY_FS],
       [full, glsl.NOISE_TILE_FS], [glsl.CAUSTICS_VS, glsl.CAUSTICS_FS], [full, glsl.SKIN_FS],
-      [full, glsl.PLANTS_FS], [full, glsl.BED_FS],
+      [full, glsl.BED_FS], [full, glsl.BANK_FS],
     ];
     const linked = sources.map(([vs, fs]) => this.link(vs, fs));
     this.programs = linked.map((id) => this.reflect(id));
@@ -258,7 +260,7 @@ export class PondRenderer {
   /** Draws the detailed artwork once; frames only sample it. */
   private bake() {
     const gl = this.gl;
-    const [noise, caustics, skin, plants] = this.programs.slice(8);
+    const [noise, caustics, skin] = this.programs.slice(8);
     const finish = (t: Target) => {
       gl.bindTexture(gl.TEXTURE_2D, t.tex);
       gl.generateMipmap(gl.TEXTURE_2D);
@@ -287,9 +289,16 @@ export class PondRenderer {
     this.skinProgram = skin;
 
     t = this.target(PLANT_CELL * 6, PLANT_CELL * 2, gl.RGBA8, gl.CLAMP_TO_EDGE, true);
-    gl.useProgram(plants.id);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.upload(t.tex, paintPlants(PLANT_CELL));
     this.plantTex = finish(t);
+  }
+
+  private upload(tex: WebGLTexture, art: HTMLCanvasElement) {
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, art);
   }
 
   private skinTarget!: Target;
@@ -342,7 +351,8 @@ export class PondRenderer {
       const format = this.hasRipples ? gl.RG16F : gl.RG8;
       this.heights = [0, 1].map(() => this.target(rw, rh, format, gl.CLAMP_TO_EDGE));
     }
-    this.rippleSpeed = Math.min(0.48, ((RIPPLE_SPEED * STEP) / cell) ** 2);
+    // Slowed to 75%. The step uses speed squared, and RIPPLE_FS and the pushes in pond.ts are tuned to match.
+    this.rippleSpeed = Math.min(0.48, ((RIPPLE_SPEED * STEP) / cell) ** 2) * 0.75 ** 2;
     return changed;
   }
 
@@ -356,12 +366,16 @@ export class PondRenderer {
     this.bed = this.target(w, h, gl.RGBA8, gl.MIRRORED_REPEAT);
     this.bedW = this.worldW;
     this.bedH = this.worldH;
-    const p = this.programs[12];
+    const p = this.programs[11];
     gl.disable(gl.BLEND);
     gl.useProgram(p.id);
     gl.uniform2f(p.u.uSize, this.bedW, this.bedH);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    this.free(this.bank);
+    this.bank = this.target(w, h, gl.RGBA8, gl.CLAMP_TO_EDGE);
+    this.upload(this.bank.tex, paintBank(w, h, h / this.worldH));
   }
 
   // ------------------------------------------------------------ frame
@@ -442,6 +456,13 @@ export class PondRenderer {
     this.bind(p, 'uHeight', 2, this.heights[this.front].tex);
     gl.bindVertexArray(this.plantVao);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, floaters);
+    if (this.bank) {
+      p = this.programs[12];
+      gl.useProgram(p.id);
+      this.bind(p, 'uBank', 0, this.bank.tex);
+      gl.bindVertexArray(this.emptyVao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
     this.drawFireflies(time, look.fireflies, sky.night);
   }
 
@@ -540,10 +561,10 @@ export class PondRenderer {
     for (const f of list) {
       if (f.presence < 0.01) continue;
       const o = n * 8;
-      d[o] = f.homeX + f.dx;
-      d[o + 1] = f.homeY + f.dy;
+      d[o] = f.x;
+      d[o + 1] = f.y;
       d[o + 2] = f.radius;
-      d[o + 3] = f.rot + (f.dx - f.dy) * 1.5;
+      d[o + 3] = f.rot;
       d[o + 4] = column + f.variant;
       d[o + 5] = f.presence;
       d[o + 6] = f.seed;

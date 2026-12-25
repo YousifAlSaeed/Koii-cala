@@ -1,9 +1,11 @@
 import './tray';
+import { version } from '../../package.json';
 import { formatTime } from '../calendar/format';
 import { today } from '../core/dates';
 import { platform } from '../core/platform';
 import { clampCups, getState, subscribe, update, updateSettings } from '../core/store';
 import { MAX_CUPS, MIN_CUPS, type Mount, type PondQuality, type Settings, type WindowLayer } from '../core/types';
+import { openUpdates } from '../updates/updates';
 
 const row = (id: string, label: string, hint: string, control: string) => `
   <div class="set-row">
@@ -87,6 +89,13 @@ const HTML = `
       <div class="set-row">
         <div class="set-text"><span>Check notifications</span><p id="set-test-result" role="status">Shows one now, so you know reminders will reach you.</p></div>
         <button class="btn" id="set-test">Send a test</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="set-updates"><h2 id="set-updates">Updates</h2>
+      <div class="set-row">
+        <div class="set-text"><span>Version ${version}</span><p>See what's new, or get the newest version from GitHub.</p></div>
+        <button class="btn" id="set-open-updates">Check for updates</button>
       </div>
     </section>
   </div></div></div>`;
@@ -190,6 +199,7 @@ export const mountSettings: Mount = (root) => {
     autostart.disabled = false;
   });
 
+  $('#set-open-updates').addEventListener('click', () => openUpdates(true));
   $('#set-test').addEventListener('click', async () => {
     try {
       await platform.notify('Koi Calendar', 'Reminders will look like this.');
