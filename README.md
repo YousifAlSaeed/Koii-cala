@@ -1,6 +1,6 @@
 # Koi Calendar
 
-A calendar for your Windows desktop with a living koi pond. Do your hobbies, drink your water, and the pond grows with you.
+A calendar for your Windows, Mac or Linux desktop with a living koi pond. Do your hobbies, drink your water, and the pond grows with you.
 
 ![The cherry blossom pond at sunset, with hobby cards and a jar filling the water glass below](docs/pond.jpg)
 
@@ -8,10 +8,25 @@ A calendar for your Windows desktop with a living koi pond. Do your hobbies, dri
 
 Download it from the [releases page](https://github.com/YousifAlSaeed/Koii-cala/releases/latest):
 
+**Windows**
+
 - **Koi-Calendar-Setup.exe** installs the app. Best for most people.
 - **Koi-Calendar.zip** is the whole program in a folder. Unzip it and open it, with nothing to install.
 
 Windows may warn that the publisher is unknown, because the app has no paid certificate. Choose **More info**, then **Run anyway**.
+
+**macOS** 14 or newer, on Apple silicon or Intel
+
+- **Koi-Calendar.dmg**: open it and drag Koi Calendar into Applications.
+
+The first time, macOS refuses to open it, for the same reason. Open **System Settings**, then **Privacy & Security**, and choose **Open Anyway**.
+
+**Linux** on a 64-bit Intel or AMD computer
+
+- **Koi-Calendar.deb** is for Ubuntu, Debian and Mint.
+- **Koi-Calendar.AppImage** is for the others. Allow it to run as a program in its properties, then open it.
+
+Some Linux desktops, such as plain GNOME, show no tray icons. Open the app again to bring its window back.
 
 You only download it once. After that, press **Updates** in the app to get new versions.
 
@@ -26,7 +41,7 @@ You only download it once. After that, press **Updates** in the app to get new v
 
 Everything stays on your PC. There is no account, and the app goes online only when you press **Check for updates**, to ask GitHub for the newest version.
 
-Your data is in `%APPDATA%\com.yousifalsaeed.koicalendar`, with a backup of the previous save beside it.
+Your data is in the folder `com.yousifalsaeed.koicalendar`, with a backup of the previous save beside it. That folder is in `%APPDATA%` on Windows, `~/Library/Application Support` on a Mac and `~/.local/share` on Linux.
 
 ## Build it
 
@@ -49,11 +64,11 @@ The result is written to `src-tauri/target/release/bundle`. Each system can only
 1. Raise the version: `npm version patch --no-git-tag-version`
 2. Add what's new under that version in `src/updates/notes.json`.
 3. Commit and push to `main`.
-4. Run `npm run release`.
+4. Run `npm run release -- --all` on Windows.
 
-That builds the installer and the zip, signs them and puts them on GitHub. Everyone who presses **Check for updates** then gets the new version. Pushing code alone does not reach users.
+That builds the Windows files, waits for GitHub to make the macOS and Linux ones from the same commit, signs them all and publishes them. Everyone who presses **Check for updates** then gets the new version. Pushing code alone does not reach users.
 
-`npm run release -- --all` also publishes the macOS and Linux versions, which GitHub makes from the same commit.
+Without `--all` only Windows is published, and the update check then fails on macOS and Linux.
 
 Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing key in `%USERPROFILE%\.tauri\koi-calendar.key`. Keep a backup of that key and never share it: the app only accepts updates signed with it, so if it is lost, everyone has to download the app again.
 

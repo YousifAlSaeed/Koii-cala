@@ -18,6 +18,4 @@ A Tauri 2 desktop app: TypeScript in `src`, Rust in `src-tauri`. See `README.md`
 
 ## Releases
 
-- `npm run release` publishes Windows only. `npm run release -- --all` publishes all three.
-- Linux and macOS have not been released yet. Do not use `--all` until the user says it is time.
-- After the first `--all` release, every release needs `--all`, or the update check fails on Linux and macOS.
+- Always release with `npm run release -- --all`, on Windows. Without `--all` only Windows is published, and the update check then fails on Linux and macOS.

@@ -285,8 +285,12 @@ export function createPond(host: HTMLElement, look: PondLook, quality: PondQuali
       renderer?.bakeBed();
     }
   });
-  // Device pixels, so moving to a screen with another scale also counts as a resize.
-  observer.observe(host, { box: 'device-pixel-content-box' });
+  try {
+    // Device pixels, so moving to a screen with another scale also counts as a resize.
+    observer.observe(host, { box: 'device-pixel-content-box' });
+  } catch {
+    observer.observe(host); // WebKit, on macOS and Linux, does not know that box
+  }
 
   return {
     setLook(next) {

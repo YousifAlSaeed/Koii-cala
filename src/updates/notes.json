@@ -1,4 +1,9 @@
 {
+  "0.1.2": [
+    "Koi Calendar now runs on macOS and Linux too.",
+    "A library: two shelves for your books, with the page you're on and what's up next.",
+    "Set a goal for how many books to finish this year."
+  ],
   "0.1.1": [
     "Hobbies are cards now. Click one and it lights up. Its pencil lets you choose the color.",
     "A plus button adds hobbies, next to a line of circles that fill in as you finish them.",
