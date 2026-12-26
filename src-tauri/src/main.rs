@@ -61,6 +61,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             storage::load_state,
             storage::save_state,
+            storage::save_year,
             window::apply_window,
             window::hide_window,
             window::minimize_window,

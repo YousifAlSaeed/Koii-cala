@@ -11,6 +11,8 @@ use tauri::{AppHandle, Manager};
 const STATE: &str = "state.json";
 const BACKUP: &str = "state.backup.json";
 const DAMAGED: &str = "state.damaged.json";
+/// In the user's documents or downloads.
+const FOLDER: &str = "Koi Calendar";
 
 static WRITING: Mutex<()> = Mutex::new(());
 
@@ -26,6 +28,36 @@ pub fn load_state(app: AppHandle) -> Result<Option<String>, String> {
 #[tauri::command(async)]
 pub fn save_state(app: AppHandle, json: String) -> Result<(), String> {
     save(&data_dir(&app)?, &json)
+}
+
+/// Puts a year of good things in the user's documents, and gives back where it is.
+/// Windows' ransomware protection keeps unknown programs out of there, and on a Mac the user can say no.
+/// Then it goes to the downloads, or else beside the save file.
+#[tauri::command(async)]
+pub fn save_year(app: AppHandle, year: u16, pdf: Vec<u8>) -> Result<String, String> {
+    let path = app.path();
+    let places = [path.document_dir(), path.download_dir()]
+        .into_iter()
+        .flatten()
+        .map(|dir| dir.join(FOLDER))
+        .chain([data_dir(&app)?]);
+    save_pdf(places, year, &pdf).map(|path| path.display().to_string())
+}
+
+fn save_pdf(
+    places: impl IntoIterator<Item = PathBuf>,
+    year: u16,
+    pdf: &[u8],
+) -> Result<PathBuf, String> {
+    let mut problem = "There is no folder for it".to_string();
+    for dir in places {
+        let path = dir.join(format!("Good things {year}.pdf"));
+        match fs::create_dir_all(&dir).and_then(|_| write_atomic(&path, pdf)) {
+            Ok(()) => return Ok(path),
+            Err(e) => problem = format!("{} could not be saved: {e}", path.display()),
+        }
+    }
+    Err(problem)
 }
 
 /// None only when nothing was ever saved. A file that cannot be read is an error,
@@ -74,10 +106,10 @@ fn save(dir: &Path, json: &str) -> Result<(), String> {
 }
 
 /// The old file stays complete until the new one is fully on disk.
-pub fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
+pub fn write_atomic(path: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
     let temp = path.with_extension("tmp");
     let mut file = File::create(&temp)?;
-    file.write_all(text.as_bytes())?;
+    file.write_all(contents.as_ref())?;
     file.sync_all()?;
     drop(file);
     fs::rename(&temp, path)
@@ -104,6 +136,21 @@ mod tests {
         assert_eq!(fs::read_to_string(dir.join(BACKUP)).unwrap(), r#"{"n":1}"#);
         fs::remove_file(dir.join(STATE)).unwrap();
         assert_eq!(load(&dir).unwrap().unwrap(), r#"{"n":1}"#);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_year_goes_to_the_first_folder_that_works() {
+        let dir = temp_dir("year");
+        fs::create_dir_all(&dir).unwrap();
+        // A file, so no folder can be made inside it.
+        let blocked = dir.join("blocked");
+        fs::write(&blocked, "").unwrap();
+        let places = [blocked.join("inside"), dir.join("free")];
+        let path = save_pdf(places, 2026, b"%PDF").unwrap();
+        assert_eq!(path, dir.join("free").join("Good things 2026.pdf"));
+        assert_eq!(fs::read(path).unwrap(), b"%PDF");
+        assert!(save_pdf([blocked.join("inside")], 2026, b"%PDF").is_err());
         fs::remove_dir_all(dir).unwrap();
     }
 

@@ -1,5 +1,6 @@
 import { clampBookGoal } from './books';
 import { today } from './dates';
+import { firstUse } from './good';
 import { platform } from './platform';
 import { MAX_CUPS, MAX_ML, MIN_CUPS, MIN_ML, STEP_ML, USUAL_BOOK_GOAL, USUAL_ML, type AppState, type Settings } from './types';
 
@@ -27,6 +28,9 @@ export function defaultState(): AppState {
     sleep: {},
     events: [],
     books: [],
+    startedOn: today(),
+    goodThings: [],
+    goodYears: [],
   };
 }
 
@@ -54,8 +58,10 @@ export const getState = (): Readonly<AppState> => state;
 
 export async function loadState(): Promise<void> {
   const raw = await platform.loadState();
+  let started: string | undefined;
   if (raw) {
     const saved = JSON.parse(raw) as Partial<AppState>;
+    started = saved.startedOn;
     const base = defaultState();
     state = { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
     state.settings.cupsGoal = clampCups(state.settings.cupsGoal);
@@ -63,6 +69,8 @@ export async function loadState(): Promise<void> {
     state.settings.bookGoal = clampBookGoal(state.settings.bookGoal);
   }
   writable = true;
+  // Kept at once, or someone who only looks around would start again every month.
+  if (!started) update((s) => void (s.startedOn = firstUse(s, today())));
 }
 
 /** The only way to change state. Mutate the draft; listeners run synchronously afterwards. */

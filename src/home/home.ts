@@ -6,6 +6,7 @@ import type { Mount } from '../core/types';
 import { createPond } from '../pond/pond';
 import { mountBreathe } from './breathe';
 import { mountForest } from './forest';
+import { mountGood } from './good';
 import { mountGreeting } from './greeting';
 import { mountHobbies } from './hobbies';
 import { mountLibrary } from './library';
@@ -34,20 +35,25 @@ export const mountHome: Mount = (root) => {
           </div>
           <section class="panel forest-panel" aria-label="Forest"></section>
           <section class="panel breathe-panel" aria-label="Breathe"></section>
-          <div class="panel next-panel" aria-hidden="true"></div>
+          <section class="panel good-panel" aria-label="Good things"></section>
         </div>
       </div>
     </div>`;
-  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, forestEl, breatheEl] = root.querySelectorAll<HTMLElement>('.panel');
+  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, forestEl, breatheEl, goodEl] = root.querySelectorAll<HTMLElement>('.panel');
 
   const look = () => getPondLook(getProgress(getState(), today()));
   const pond = createPond(pondEl, look(), getState().settings.quality);
   const forest = mountForest(forestEl);
-  // The open library covers both ponds, so they can rest.
-  let covered = false;
+  // The open library covers both ponds, and a paper dims them, so they can rest.
+  const covers = new Set<string>();
   const run = () => {
-    pond.setRunning(visible && !covered);
-    forest.setRunning(visible && !covered);
+    pond.setRunning(visible && !covers.size);
+    forest.setRunning(visible && !covers.size);
+  };
+  const cover = (by: string) => (open: boolean) => {
+    if (open) covers.add(by);
+    else covers.delete(by);
+    run();
   };
   run();
   onVisible = run;
@@ -59,10 +65,8 @@ export const mountHome: Mount = (root) => {
     mountWater(waterEl),
     mountSleep(sleepEl),
     mountBreathe(breatheEl),
-    mountLibrary(libraryEl, (open) => {
-      covered = open;
-      run();
-    }),
+    mountLibrary(libraryEl, cover('library')),
+    mountGood(goodEl, cover('paper')),
     subscribe((s) => {
       pond.setLook(look());
       pond.setQuality(s.settings.quality);

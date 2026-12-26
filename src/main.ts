@@ -8,6 +8,7 @@ import './styles/home.css';
 import './styles/forest.css';
 import './styles/sleep.css';
 import './styles/breathe.css';
+import './styles/good.css';
 import './styles/library.css';
 import './styles/calendar.css';
 import './styles/settings.css';
@@ -17,6 +18,7 @@ import { os, platform } from './core/platform';
 import { checkReminders } from './core/reminders';
 import { checkDayRollover, getState, loadState, subscribe, updateSettings } from './core/store';
 import type { Mount } from './core/types';
+import { keepYears } from './home/good-pdf';
 import { mountHome } from './home/home';
 import { mountSettings } from './settings/settings';
 import { announceVersion, openUpdates } from './updates/updates';
@@ -138,6 +140,7 @@ function applyWindowSettings() {
 function tick() {
   checkDayRollover();
   checkReminders(new Date());
+  void keepYears();
 }
 
 async function start() {

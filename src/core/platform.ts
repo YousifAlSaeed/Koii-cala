@@ -40,6 +40,8 @@ export interface Platform {
   checkUpdate(): Promise<{ version: string; notes: string } | null>;
   /** Installs what the last check found, then restarts. Save first. */
   installUpdate(onProgress: (percent: number) => void): Promise<void>;
+  /** Keeps a year of good things where the user can find it, and says where that is. */
+  saveYear(year: number, pdf: Uint8Array): Promise<string>;
   /** Ends the app. Save first. */
   quit(): Promise<void>;
 }
@@ -73,6 +75,14 @@ const browser: Platform = {
   checkUpdate: async () =>
     new URLSearchParams(location.search).has('update') ? { version: '9.9.9', notes: '- A sample note.\n- Another one.' } : null,
   installUpdate: async (onProgress) => onProgress(100),
+  saveYear: async (year, pdf) => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }));
+    link.download = `Good things ${year}.pdf`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    return link.download;
+  },
   quit: async () => {},
 };
 
@@ -115,6 +125,7 @@ const desktop: Platform = {
   onTray: (fn) => void listen<TrayChoice>('tray', (e) => fn(e.payload)),
   checkUpdate: () => invoke('check_update'),
   installUpdate: (onProgress) => invoke('install_update', { progress: new Channel<number>(onProgress) }),
+  saveYear: (year, pdf) => invoke('save_year', { year, pdf }),
   quit: () => invoke('quit'),
 };
 

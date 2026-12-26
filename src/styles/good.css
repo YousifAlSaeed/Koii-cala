@@ -1,0 +1,129 @@
+/* Good things: a shelf with a jar for every month. Each star in it is a folded paper. */
+.good { --night-font: 'Instrument Serif', Georgia, serif; position: relative; height: 100%; display: flex; flex-direction: column; }
+.good-symbols { position: absolute; width: 0; height: 0; }
+.good-head { position: absolute; inset: 14px 16px auto; display: flex; align-items: center; gap: 10px; white-space: nowrap; pointer-events: none; }
+.good h2 { font: 400 25px/32px var(--night-font); color: #fff; }
+.good-count { margin-inline-start: auto; color: var(--muted); font-size: 13px; }
+.good-pdf { margin-inline-end: -4px; background: var(--raised); color: var(--muted); pointer-events: auto; }
+.good-pdf:hover { background: var(--edge); color: var(--text); }
+
+/* One unit is a part of 290 of the height, from the ceiling to the front of the shelf. */
+.good-stage { flex: 1; min-height: 0; container-type: size; }
+.good-room { --u: calc(100cqh / 290); position: relative; height: 100%; overflow: hidden; }
+.good-window { position: absolute; left: 50%; height: 100%; translate: -50%; overflow: visible; }
+.good-hill { fill: #dfe8f5; transition: fill 0.6s; }
+[data-season='spring'] .good-hill { fill: #dba0b6; }
+[data-season='summer'] .good-hill { fill: #6d9a64; }
+[data-season='autumn'] .good-hill { fill: #c57a48; }
+.good-shelf { position: absolute; inset: auto 0 0; height: calc(var(--u) * 34); border-top: calc(var(--u) * 4) solid #c4976a; background: linear-gradient(#9a7050, #6b4a38); }
+
+.good-jar {
+  position: absolute; left: 50%; bottom: 0; width: calc(var(--u) * 60); margin-left: calc(var(--u) * -30); height: calc(var(--u) * 34); padding: 0;
+  transform: translateX(calc(var(--u) * var(--x))); transition: transform 0.45s var(--ease), opacity 0.45s;
+}
+.good-art { position: absolute; left: 50%; bottom: calc(100% - var(--u) * 1.5); width: calc(var(--u) * 54); height: calc(var(--u) * 72); margin-left: calc(var(--u) * -27); transform: scale(var(--s)); transform-origin: bottom; opacity: var(--o); transition: transform 0.45s var(--ease), opacity 0.45s; }
+.good-glass { display: block; width: 100%; height: 100%; overflow: visible; }
+.good-jar:not(:disabled):hover .good-art { opacity: 1; }
+.good-jar[data-far='0'] { z-index: 9; }
+/* In the middle a star can be picked, so the glass lets the mouse through to it. */
+.good-touch { pointer-events: none; }
+.good-jar:not([data-far='0']) .good-touch { pointer-events: fill; }
+.good-jar[data-far='0'] [data-id]:hover { filter: brightness(1.18); }
+.good-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: pre; color: #f1e6d8; font-size: 12.5px; }
+.good-jar[data-far='0'] .good-label { font-size: 15.5px; font-weight: 600; color: #fff; }
+/* Further away they stand too close together for how many there are. */
+.good-jar:not([data-far='0'], [data-far='1']) .good-more { display: none; }
+.good-jar:disabled { cursor: default; }
+.is-next .good-label { color: #dccab8; }
+.is-next .good-art { opacity: 0.6; }
+.good-jar[data-far='5'] { opacity: 0; pointer-events: none; }
+.good-jar:focus-visible { outline: none; }
+.good-jar:focus-visible .good-label { text-decoration: underline; text-underline-offset: 4px; }
+
+.good-step { position: absolute; z-index: 10; top: calc(50% - 17px); left: 10px; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 1px solid var(--edge); border-radius: 50%; background: var(--raised); transition: background 0.15s; }
+.good-step + .good-step { left: auto; right: 10px; }
+.good-step svg { width: 17px; }
+.good-step:hover { background: var(--edge); }
+.good-step[aria-disabled='true'] { opacity: 0.35; background: var(--raised); cursor: default; }
+
+.good-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 16px 14px; }
+.good-says { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+.good-says b { margin-inline-start: 10px; color: var(--text); font: 400 21px/1.2 var(--night-font); }
+.good-btn { flex: none; min-height: 36px; padding: 0 16px; border-radius: 18px; background: var(--raised); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 0.15s; }
+.good-btn:hover { background: var(--edge); }
+.good-btn.is-main { background: #f2c25a; color: #2f2519; }
+.good-btn.is-main:hover { background: #f8d27c; }
+
+/* Jars that would be under the arrows. */
+@container (max-aspect-ratio: 272 / 100) { .good-jar[data-far='4'] { opacity: 0; pointer-events: none; } }
+@container (max-aspect-ratio: 237 / 100) { .good-jar[data-far='3'] { opacity: 0; pointer-events: none; } }
+@container (max-aspect-ratio: 193 / 100) { .good-jar[data-far='2'] { opacity: 0; pointer-events: none; } }
+@container (max-aspect-ratio: 142 / 100) { .good-jar[data-far='1'] { opacity: 0; pointer-events: none; } }
+@container (max-height: 270px) { .good-more { display: none; } }
+@container (max-height: 210px) { .good-label { font-size: 11.5px; } .good-jar[data-far='0'] .good-label { font-size: 13px; } }
+@container (max-width: 560px) {
+  .good-foot { flex-wrap: wrap; justify-content: center; padding: 8px 10px 10px; gap: 6px; }
+  .good-says { flex: 1 1 100%; text-align: center; }
+  .good-says b { font-size: 18px; }
+  .good-btn { flex: 1; padding: 0 8px; min-height: 34px; }
+}
+@container (max-width: 420px) or (max-height: 300px) {
+  .good-head { inset: 8px 10px auto; }
+  .good h2 { font-size: 21px; line-height: 28px; }
+}
+@container (max-width: 420px) { .good-count { display: none; } .good-pdf { margin-inline-start: auto; } }
+@container (max-width: 250px) { .good-btn { flex: 1 1 auto; padding: 0 4px; font-size: 12px; } }
+@container (max-height: 230px) { .good-says { display: none; } }
+
+/* ---------- The paper, over the page ---------- */
+.paper-view {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: rgb(13 18 27 / 0.82); color: var(--text); overflow: hidden auto;
+}
+.paper-view[open] { display: flex; flex-direction: column; animation: paper-dim 0.25s; }
+.paper-view::backdrop { background: none; }
+@keyframes paper-dim { from { background-color: transparent; } }
+.paper-view.is-moving { overflow: hidden; }
+.paper-room { flex: none; margin-top: auto; display: grid; place-items: center; padding: 28px 16px 12px; }
+.paper-stage { position: relative; width: min(var(--wide), 100%); perspective: 1300px; }
+.paper-stage[data-paper='note'] { --wide: 249px; --high: 168px; --size: 26px; }
+.paper-stage[data-paper='card'] { --wide: 366px; --high: 225px; --size: 27px; }
+.paper-stage[data-paper='letter'] { --wide: 540px; --high: 330px; --size: 28px; }
+.paper-sheet {
+  display: flex; flex-direction: column; gap: 10px; width: 100%; min-height: min(var(--high), 56vh); padding: 20px 22px; overflow: hidden; border-radius: 2px;
+  color: #2f2a33; box-shadow: 0 18px 44px rgb(0 0 0 / 0.4); transition: box-shadow 0.3s, background-color 0.25s;
+  background:
+    linear-gradient(90deg, transparent calc(100% / 3 - 1px), rgb(70 50 40 / 0.08) calc(100% / 3), transparent calc(100% / 3 + 6px), transparent calc(200% / 3 - 6px), rgb(70 50 40 / 0.07) calc(200% / 3), transparent calc(200% / 3 + 1px)),
+    linear-gradient(rgb(70 50 40 / 0.07), transparent 5px) 0 0 / 100% calc(100% / var(--bands, 1)),
+    var(--inside);
+}
+.paper-date { color: #75665f; font-size: 13px; }
+.paper-text { font: 400 var(--size)/1.28 'Instrument Serif', Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
+[data-paper='note'] .paper-text { margin-block: auto; }
+textarea.paper-text { display: block; width: 100%; padding: 0; border: 0; outline: none; resize: none; overflow: hidden; background: none; color: inherit; white-space: pre-wrap; }
+textarea.paper-text::placeholder { color: #75665f; opacity: 1; }
+.paper-colors { display: flex; gap: 9px; margin-top: auto; padding: 4px 3px 2px; }
+.paper-colors input { appearance: none; width: 20px; height: 20px; margin: 0; border-radius: 50%; background: var(--c); cursor: pointer; }
+.paper-colors input:checked { box-shadow: 0 0 0 2px var(--inside), 0 0 0 4px #4a3f45; }
+.paper-colors input:focus-visible { outline: 2px solid #2f2a33; outline-offset: 5px; }
+.paper-problem { flex: none; min-height: 20px; text-align: center; color: var(--danger); font-size: 13px; }
+.paper-actions { flex: none; min-height: 40px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 16px auto; padding-bottom: 28px; }
+.paper-btn { min-height: 38px; padding: 0 18px; border-radius: 19px; background: var(--raised); font-size: 13.5px; font-weight: 600; transition: background 0.15s; animation: paper-in 0.25s; }
+.paper-btn:hover { background: var(--edge); }
+.paper-btn.is-main { background: #f2c25a; color: #2f2519; }
+.paper-btn.is-main:hover { background: #f8d27c; }
+.paper-btn[data-do='remove-now'] { color: var(--danger); }
+@keyframes paper-in { from { opacity: 0; } }
+
+/* While it moves, the paper is a grid of pieces that hang on each other by their folds. */
+.is-moving .paper-stage > .paper-sheet { visibility: hidden; }
+.paper-folds { position: absolute; inset: 0 auto auto 0; transform-style: preserve-3d; }
+.paper-fold { position: absolute; transform-style: preserve-3d; }
+.paper-front, .paper-back { position: absolute; inset: 0 -0.4px -0.4px 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.paper-front .paper-sheet { position: absolute; min-height: 0; box-shadow: none; transition: none; }
+.paper-back { transform: rotateY(180deg) translateZ(0.3px); background: linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent 45%, rgb(0 0 0 / 0.1)), var(--outside); }
+.paper-flyer { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.paper-flyer i { position: absolute; inset: 0; background: linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent 45%, rgb(0 0 0 / 0.1)), var(--outside); }
+.paper-flyer svg { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+
+@media (max-height: 420px) { .paper-room { padding-top: 12px; } .paper-actions { padding-bottom: 12px; } }

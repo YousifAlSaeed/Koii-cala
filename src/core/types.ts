@@ -58,6 +58,15 @@ export interface Book {
   finishedOn?: DateKey;
 }
 
+/** Something good that happened, kept as a folded star. */
+export interface GoodThing {
+  id: string;
+  text: string;
+  /** The day it was written. */
+  on: DateKey;
+  color: number;
+}
+
 export interface CalEvent {
   id: string;
   title: string;
@@ -81,6 +90,12 @@ export interface AppState {
   events: CalEvent[];
   /** In the order they reached their shelf. */
   books: Book[];
+  /** The day the app was first used. The first jar of good things is of this month. */
+  startedOn: DateKey;
+  /** In the order they were written. */
+  goodThings: GoodThing[];
+  /** Years of good things that were saved as a PDF. */
+  goodYears: number[];
 }
 
 /** Everything the pond renderer needs to know. Derived in core/progression.ts. */

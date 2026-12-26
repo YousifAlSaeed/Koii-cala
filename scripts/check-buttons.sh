@@ -101,6 +101,18 @@ breathe=$((unit * 87 / 100))
 click $((x + 80 + half + 12 + breathe / 2)) $((y + h - 12 - unit * 175 / 100 + unit / 2))
 sleep 3
 picture 9-breathing
+# "Pull one out", at the bottom of the good things: the paper while it unfolds, and open.
+from=$((80 + half + breathe + 24))
+if [ $((w - 12 - from)) -gt 560 ]; then pull=$((w - 12 - 210)); else pull=$((from + (w - 12 - from) / 4)); fi
+click $((x + pull)) $((y + h - 12 - unit * 75 / 100 - 28))
+sleep 0.4
+picture 11-unfolding
+sleep 0.3
+picture 12-unfolding
+sleep 4
+picture 13-paper
+click $((x + 100)) $((y + h / 2))
+sleep 2
 if [ "$(uname)" != Darwin ]; then
   xdotool windowsize "$(xdotool search --onlyvisible --name '^Koi Calendar$' | tail -1)" 860 935
   sleep 2
