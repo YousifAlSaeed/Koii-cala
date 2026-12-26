@@ -27,7 +27,7 @@ nav [data-act='updates'] { margin-top: auto; }
 main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; overflow: hidden; }
 .panel { position: relative; min-width: 0; min-height: 0; border-radius: var(--radius); background: var(--surface); overflow: hidden; container-type: size; }
 
-/* Pond across the top. Under it hobbies, the library, which is taller, and beside them a thin column with water and sleep. Last a row with the forest, breathing, and room for one more. */
+/* Pond across the top. Under it hobbies, the library, which is taller, and beside them a column with water and sleep. Last a row with the forest, breathing, and room for one more. */
 .home { position: relative; height: 100%; container-type: size; }
 /* The forest is below the fold. The bar sits in the free space beside the panels, so it takes no width from them. */
 .home-scroll { width: calc(100% + 12px); height: 100%; overflow: hidden auto; border-radius: var(--radius) 0 0 var(--radius); }
@@ -36,15 +36,17 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
 .home-grid {
   /* Room kept under the first rows. The library runs past the fold, so it is clear that there is more. */
   --peek: 46px;
-  /* The thin column: a fifth of the page, but never too thin for the days of sleep, nor so wide that it gets very long. In a tall window it is wider. */
-  --side: max(min(260px, 37cqw), min(33cqw, 20cqh), min(20.25cqw, 40cqh));
+  /* What the sizes below are made from: a fifth of the page, but never too small for its panels, nor so big that the page gets very long. In a tall window it is bigger. */
+  --unit: max(min(260px, 37cqw), min(33cqw, 20cqh), min(20.25cqw, 40cqh));
+  /* The column with water and sleep. */
+  --side: min(var(--unit) * 1.308, 36cqw);
   --rows: max(480px, 100cqh - var(--peek) - 3 * var(--gap));
   width: 100cqw; display: grid; gap: var(--gap);
   grid-template: calc(var(--rows) * 0.34) calc(var(--rows) * 0.33) calc(var(--rows) * 0.465) var(--forest) / minmax(0, 1fr) var(--side);
-  --forest: calc(var(--side) * 1.75);
-  /* The forest is half as wide as the library, and breathing about a square beside it. */
-  --half: calc((100cqw - var(--side) - 2 * var(--gap)) / 2);
-  --breathe: min(var(--half), max(260px, var(--side) * 0.87));
+  --forest: calc(var(--unit) * 1.75);
+  /* The forest, and breathing, about a square beside it. */
+  --half: calc((100cqw - var(--unit) - 2 * var(--gap)) / 2);
+  --breathe: min(var(--half), max(260px, var(--unit) * 0.87));
   grid-template-areas: 'pond pond' 'hobbies side' 'library side' 'forest forest';
 }
 /* In a low window the pond gives way, so the library keeps both its shelves. */
@@ -57,12 +59,12 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
 .side { grid-area: side; display: flex; flex-direction: column; gap: var(--gap); }
 /* The forest runs on below the two beside it. */
 .forest-panel { grid-area: forest; width: var(--half); }
-.breathe-panel { grid-area: forest; margin-inline-start: calc(var(--half) + var(--gap)); width: var(--breathe); height: var(--side); }
+.breathe-panel { grid-area: forest; margin-inline-start: calc(var(--half) + var(--gap)); width: var(--breathe); height: var(--unit); }
 /* Water and sleep end where the library does. In a tall window they share what is left. */
-.water-panel { grid-area: water; flex: 1 1 min(max(230px, 50cqh - var(--gap) / 2), var(--side) * 2); }
-.sleep-panel { flex: 1 0 max(225px, var(--side) * 0.66); }
+.water-panel { grid-area: water; flex: 1 1 min(max(230px, 50cqh - var(--gap) / 2), var(--unit) * 2); }
+.sleep-panel { flex: 1 0 max(225px, var(--unit) * 0.66); }
 /* Kept free for the next feature, life balance: from breathing to the edge of the page. */
-.next-panel { grid-area: forest; margin-inline-start: calc(var(--half) + var(--breathe) + 2 * var(--gap)); height: var(--side); }
+.next-panel { grid-area: forest; margin-inline-start: calc(var(--half) + var(--breathe) + 2 * var(--gap)); height: var(--unit); }
 
 /* A tiling desktop can make the window narrower than the app itself allows: one column. */
 @media (max-width: 700px) {
