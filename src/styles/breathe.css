@@ -13,7 +13,9 @@
 
 .breathe-go { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0; border-radius: 12px; color: #fff; }
 .breathe-go > * { grid-area: 1 / 1; }
-.breathe-flower { position: relative; width: 0; height: 0; isolation: isolate; animation: breathe-turn 90s linear infinite; }
+.breathe-flower { position: relative; width: 0; height: 0; isolation: isolate; animation: breathe-turn 90s linear infinite paused; }
+/* Only while it is used: without a graphics card, as on some Linux computers, every frame of this is slow. */
+.breathe-flower:not([data-step='rest']) { animation-play-state: running; }
 @keyframes breathe-turn { to { rotate: 360deg; } }
 .breathe-flower i {
   --out: 28; --size: 1; position: absolute; width: calc(var(--u) * 68); height: calc(var(--u) * 68); margin: calc(var(--u) * -34); border-radius: 50%;

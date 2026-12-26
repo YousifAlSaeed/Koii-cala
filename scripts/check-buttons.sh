@@ -8,6 +8,7 @@ if [ "$(uname)" = Darwin ]; then
   swiftc -O "$(dirname "$0")/mac-window.swift" -o /tmp/mac-window
   bounds() { /tmp/mac-window bounds; }
   click() { /tmp/mac-window click "$1" "$2"; }
+  scroll() { /tmp/mac-window scroll "$1" "$2"; }
   picture() { screencapture -x "$shots/$1.png"; }
   reopen() { open '/Applications/Koi Calendar.app'; }
 else
@@ -18,6 +19,7 @@ else
     xdotool getwindowgeometry --shell "$id" | awk -F= '{v[$1]=$2} END {print v["X"], v["Y"], v["WIDTH"], v["HEIGHT"]}'
   }
   click() { xdotool mousemove "$1" "$2" sleep 0.2 click 1; }
+  scroll() { xdotool mousemove "$1" "$2" sleep 0.2 click --repeat 40 --delay 40 5; }
   picture() { import -window root "$shots/$1.png"; }
   reopen() { koi-calendar > /dev/null 2>&1 & }
 fi
@@ -62,7 +64,13 @@ press 63 15; expect 2-full-again "$width" "$height"
 press 63 18
 sleep 2
 read -r _ _ big_width big_height < <(bounds)
-[ $((big_width * big_height)) -gt $((width * height)) ] || { picture 3-maximized; echo "FAILED: did not maximize"; exit 1; }
+if [ $((big_width * big_height)) -le $((width * height)) ]; then
+  picture 3-maximized
+  # Slow, or not at all?
+  sleep 8
+  echo "FAILED: did not maximize. After 8 more seconds: $(bounds)"
+  exit 1
+fi
 expect 3-maximized "$big_width" "$big_height"
 press 147 18; expect 4-widget-from-maximized 400 460
 press 63 15; expect 5-maximized-again "$big_width" "$big_height"
@@ -73,3 +81,23 @@ for _ in $(seq 20); do bounds > /dev/null || break; sleep 0.25; done
 if bounds > /dev/null; then echo "FAILED: did not hide"; exit 1; fi
 reopen
 expect 7-reopened "$width" "$height"
+
+# Pictures of the lower half of the home page, to look at. Nothing here is checked.
+lower_half() {
+  read -r x y w h < <(bounds)
+  scroll $((x + w / 2)) $((y + h / 2))
+  sleep 2
+  picture "$1"
+}
+lower_half 8-lower-half
+# Begin, in the middle of the breathing square. The sums follow .home-grid in shell.css.
+left=$(((w - 104) * 17 / 27))
+square=$(((h - 48) / 2 - 6))
+click $((x + 86 + left * 775 / 1000)) $((y + h - 12 - square * 8 / 10))
+sleep 3
+picture 9-breathing
+if [ "$(uname)" != Darwin ]; then
+  xdotool windowsize "$(xdotool search --onlyvisible --name '^Koi Calendar$' | tail -1)" 860 935
+  sleep 2
+  lower_half 10-tall
+fi
