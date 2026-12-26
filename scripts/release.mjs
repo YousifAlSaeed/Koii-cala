@@ -5,7 +5,8 @@
  *   npm run release -- --all     Windows, macOS and Linux
  *   npm run release -- --build   only makes the Windows files, publishes nothing
  * GitHub makes the macOS and Linux files after each push (.github/workflows/build.yml). They are downloaded and
- * signed here, so the key stays on this PC.
+ * signed here, so the key stays on this PC. A commit that was already built and checked on another branch is not
+ * waited for again on main.
  * Needs the GitHub CLI (`gh`) and the signing key. Without that key, installed copies refuse the update.
  */
 import { execFileSync } from 'node:child_process';
@@ -43,13 +44,16 @@ const sign = (file) => {
   return readFileSync(`${file}.sig`, 'utf8').trim();
 };
 
-/** Waits until GitHub has built this exact commit, then downloads the macOS and Linux files into OUT. */
+/** Waits until GitHub has built this exact commit, on any branch, then downloads the macOS and Linux files into OUT. */
 async function downloadBuilds() {
   const commit = read('git', ['rev-parse', 'HEAD']);
-  const find = () =>
-    JSON.parse(
-      read('gh', ['run', 'list', '--repo', REPO, '--workflow', WORKFLOW, '--commit', commit, '--branch', 'main', '--event', 'push', '--limit', '1', '--json', 'databaseId,url']),
-    )[0];
+  // Only pushes to this repository, never what someone else sends in. A finished build first, then one still running.
+  const find = () => {
+    const builds = JSON.parse(
+      read('gh', ['run', 'list', '--repo', REPO, '--workflow', WORKFLOW, '--commit', commit, '--event', 'push', '--json', 'databaseId,url,status,conclusion']),
+    );
+    return builds.find((b) => b.conclusion === 'success') ?? builds.find((b) => b.status !== 'completed') ?? builds[0];
+  };
   let build = find();
   // A build takes a moment to appear after a push.
   for (let i = 0; !build && i < 12; i++) {
@@ -57,7 +61,7 @@ async function downloadBuilds() {
     build = find();
   }
   if (!build) stop(`GitHub has not built this commit. Look at https://github.com/${REPO}/actions`);
-  console.log(`\nWaiting for the macOS and Linux files, about 15 minutes after a push: ${build.url}`);
+  console.log(`\n${build.conclusion === 'success' ? 'Using' : 'Waiting for'} the macOS and Linux files of ${build.url}`);
   try {
     run('gh', ['run', 'watch', String(build.databaseId), '--repo', REPO, '--exit-status', '--compact', '--interval', '15']);
   } catch {
