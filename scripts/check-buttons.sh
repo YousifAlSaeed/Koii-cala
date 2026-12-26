@@ -62,7 +62,7 @@ press 63 15; expect 2-full-again "$width" "$height"
 press 63 18
 sleep 2
 read -r _ _ big_width big_height < <(bounds)
-[ "$big_width" -gt "$width" ] || { picture 3-maximized; echo "FAILED: did not maximize"; exit 1; }
+[ $((big_width * big_height)) -gt $((width * height)) ] || { picture 3-maximized; echo "FAILED: did not maximize"; exit 1; }
 expect 3-maximized "$big_width" "$big_height"
 press 147 18; expect 4-widget-from-maximized 400 460
 press 63 15; expect 5-maximized-again "$big_width" "$big_height"

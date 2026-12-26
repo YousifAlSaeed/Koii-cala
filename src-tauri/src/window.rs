@@ -187,6 +187,8 @@ fn place(app: &AppHandle, window: &WebviewWindow, compact: bool) -> tauri::Resul
         wanted.unwrap_or_else(|| default_place(here, size, compact)),
         &areas,
     );
+    #[cfg(target_os = "macos")]
+    let place = not_filling(place, area);
 
     window.set_min_size(Some(LogicalSize::new(
         min.0.min(area.width as f64 / area.scale),
@@ -267,6 +269,23 @@ fn areas(window: &WebviewWindow) -> tauri::Result<Vec<Area>> {
             }
         })
         .collect())
+}
+
+/// A Mac takes a window as large as the screen for a maximized one, and its maximize button would
+/// then make it smaller than the app allows.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn not_filling(place: Place, area: Area) -> Place {
+    let (width, height) = (
+        area.width as f64 / area.scale,
+        area.height as f64 / area.scale,
+    );
+    if place.width < width || place.height < height {
+        return place;
+    }
+    Place {
+        height: height - 40.0,
+        ..place
+    }
 }
 
 /// A Mac gives each screen in its own pixels, so screens with different scaling would overlap.
@@ -613,6 +632,19 @@ mod tests {
         });
         let saved = Place { x: 1700, ..SAVED };
         assert_eq!(fit(saved, &[laptop, monitor]).0, saved);
+    }
+
+    #[test]
+    fn a_mac_window_never_fills_the_screen_by_itself() {
+        let small = Area {
+            width: 1024,
+            height: 677,
+            ..PRIMARY
+        };
+        let (place, area) = fit(SAVED, &[small]);
+        let place = not_filling(place, area);
+        assert_eq!((place.width, place.height), (1024.0, 637.0));
+        assert_eq!(not_filling(SAVED, PRIMARY), SAVED);
     }
 
     #[test]
