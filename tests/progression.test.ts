@@ -17,7 +17,7 @@ function run(from: number, to: number, ids = ['a']) {
 describe('XP and streaks', () => {
   it('starts a new user at level 1 with a pleasant pond', () => {
     expect(progress({})).toEqual({
-      xp: 0, level: 1, levelXp: 0, levelSize: 50, streak: 0, multiplier: 1, clarity: 0.7,
+      xp: 0, level: 1, levelXp: 0, levelSize: 50, streak: 0, freezes: 0, savedDays: 0, multiplier: 1, clarity: 0.7,
     });
   });
 
@@ -41,9 +41,9 @@ describe('XP and streaks', () => {
   });
 
   it('resets streak and multiplier after a missed day but keeps XP', () => {
-    const p = progress(run(8, 2));
-    expect(p).toMatchObject({ streak: 0, multiplier: 1, xp: 10 + 11 + 12 + 13 + 14 + 15 + 16 });
-    expect(progress({ ...run(8, 2), [TODAY]: ['a'] })).toMatchObject({ streak: 1, xp: p.xp + 10 });
+    const p = progress(run(7, 2));
+    expect(p).toMatchObject({ streak: 0, multiplier: 1, xp: 10 + 11 + 12 + 13 + 14 + 15 });
+    expect(progress({ ...run(7, 2), [TODAY]: ['a'] })).toMatchObject({ streak: 1, xp: p.xp + 10 });
   });
 
   it('never lowers XP or level as idle days pass', () => {
@@ -88,6 +88,37 @@ describe('XP and streaks', () => {
   it('levels up exactly at the boundary', () => {
     expect(progress({ [TODAY]: ['a', 'b', 'c', 'd'] })).toMatchObject({ level: 1, levelXp: 40 });
     expect(progress({ [TODAY]: ['a', 'b', 'c', 'd', 'e'] })).toMatchObject({ level: 2, levelXp: 0, levelSize: 75 });
+  });
+});
+
+describe('streak freezes', () => {
+  it('earns one every 7 days in a row, and holds 2 at most', () => {
+    const held = (days: number) => progress(run(days - 1, 0)).freezes;
+    expect([6, 7, 13, 14, 21, 70].map(held)).toEqual([0, 1, 1, 2, 2, 2]);
+  });
+
+  it('uses one for a missed day and keeps the streak and its XP', () => {
+    const log = run(8, 2);
+    expect(progress(log)).toMatchObject({ streak: 7, freezes: 0, savedDays: 1 });
+    expect(progress(log).multiplier).toBeCloseTo(1.7);
+    const back = progress({ ...log, [TODAY]: ['a'] });
+    expect(back).toMatchObject({ streak: 8, freezes: 0, savedDays: 0 });
+    expect(back.xp - progress(log).xp).toBe(17);
+  });
+
+  it('is not used up by the unfinished today', () => {
+    expect(progress(run(7, 1))).toMatchObject({ streak: 7, freezes: 1, savedDays: 0 });
+  });
+
+  it('covers two missed days with two freezes, but not three', () => {
+    expect(progress(run(16, 3))).toMatchObject({ streak: 14, freezes: 0, savedDays: 2 });
+    expect(progress(run(17, 4))).toMatchObject({ streak: 0, freezes: 0, savedDays: 0, multiplier: 1 });
+    expect(progress({ ...run(17, 4), [TODAY]: ['a'] })).toMatchObject({ streak: 1, freezes: 0 });
+  });
+
+  it('can be earned again after it was used', () => {
+    // 7 days, one missed, then 7 more: the 14th day in the streak earns the next one.
+    expect(progress({ ...run(14, 8), ...run(6, 0) })).toMatchObject({ streak: 14, freezes: 1 });
   });
 });
 

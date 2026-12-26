@@ -1,23 +1,39 @@
-/* The forest: one tree in a box the size of the water panel. */
-.tree { height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: linear-gradient(#22344a, #22403f 60%, #294a3b); }
-.tree-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+/* The forest: one tree by a pond, in a box the size of the water panel. */
+.tree { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+.tree-head { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .tree h2 { font-size: 20px; line-height: 32px; }
-.tree-next { grid-column: 1 / -1; color: #c3d0d2; font-size: 13px; }
-.tree-streak { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px 0 8px; border-radius: 14px; background: rgb(255 255 255 / 0.1); font-size: 13px; font-variant-numeric: tabular-nums; }
-.tree-streak svg { width: 16px; color: #f2a5bb; }
-.tree-box { flex: 1; min-height: 0; }
-.tree-art { display: block; width: 100%; height: 100%; }
-.tree-shadow { fill: #7fb59a; opacity: 0.22; }
-.tree-light { fill: none; stroke: #d9b7a2; stroke-opacity: 0.35; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.tree-art .is-new { animation: tree-pop 0.7s var(--ease) backwards; }
+.tree-next { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+
+.tree-badges { display: flex; gap: 6px; }
+.tree-badge { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 7px; border-radius: 15px; background: var(--raised); font-size: 13px; font-variant-numeric: tabular-nums; transition: background 0.15s; }
+.tree-badge:hover, .tree-badge.is-open { background: var(--edge); }
+.tree-badge svg { width: 17px; }
+.tree-badge.is-none { color: var(--muted); }
+.tree-badge[data-badge='streak'] svg { color: #f2a5bb; }
+.tree-badge[data-badge='freeze'] svg { color: #8fd0f0; }
+.tree-badge.is-none svg { opacity: 0.6; }
+.tree-badge[data-badge='level'] { position: relative; min-width: 30px; justify-content: center; padding: 0; }
+.tree-badge[data-badge='level'] svg { position: absolute; inset: 0; width: 30px; height: 30px; }
+.tree-badge[data-badge='level'] b { position: relative; font-size: 12px; }
+.tree-badge circle { fill: none; stroke: rgb(255 255 255 / 0.14); stroke-width: 3; }
+.tree-badge .tree-ring { stroke: var(--lily); stroke-dasharray: 100; transition: stroke-dashoffset 0.6s var(--ease); }
+.tree-tip { width: min(240px, calc(100vw - 16px)); padding: 12px 14px; font-size: 13px; line-height: 1.45; }
+
+/* The sky and the tree are still, so only the water between them is drawn again as the koi swim. */
+.tree-box { position: relative; flex: 1; min-height: 0; border-radius: 10px; overflow: hidden; isolation: isolate; }
+.tree-layer { position: absolute; inset: 0; will-change: transform; }
+.tree-layer:last-child { pointer-events: none; }
+.tree-layer svg { display: block; width: 100%; height: 100%; }
+.tree-water { position: absolute; inset: auto 0 0; padding: 0; }
+.tree-water canvas { display: block; width: 100%; height: 100%; }
+.tree-water:focus-visible { outline-offset: -3px; }
+.tree-front .is-new { animation: tree-pop 0.7s var(--ease) backwards; }
 @keyframes tree-pop { from { transform: scale(0); } 60% { transform: scale(1.25); } }
 
-.tree-bar { flex: none; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.14); overflow: hidden; }
-.tree-bar i { display: block; height: 100%; border-radius: 3px; background: var(--lily); transform-origin: left; transition: transform 0.6s var(--ease); }
-.tree-xp { display: flex; justify-content: space-between; gap: 8px; color: #c3d0d2; font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-
 @container (max-width: 260px) or (max-height: 250px) {
-  .tree { padding: 8px 10px; gap: 3px; }
-  .tree h2 { font-size: 16px; line-height: 26px; }
-  .tree-next, .tree-xp { font-size: 12px; }
+  .tree { padding: 8px 10px; gap: 4px; }
+  .tree h2 { font-size: 16px; line-height: 30px; }
+  .tree-next { font-size: 12px; }
+  .tree-badges { gap: 4px; }
+  .tree-badge { gap: 3px; padding: 0 7px 0 5px; }
 }

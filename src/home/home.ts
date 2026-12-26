@@ -39,9 +39,13 @@ export const mountHome: Mount = (root) => {
 
   const look = () => getPondLook(getProgress(getState(), today()));
   const pond = createPond(pondEl, look(), getState().settings.quality);
-  // The open library covers the pond, so it can rest.
+  const forest = mountForest(forestEl);
+  // The open library covers both ponds, so they can rest.
   let covered = false;
-  const run = () => pond.setRunning(visible && !covered);
+  const run = () => {
+    pond.setRunning(visible && !covered);
+    forest.setRunning(visible && !covered);
+  };
   run();
   onVisible = run;
 
@@ -51,7 +55,6 @@ export const mountHome: Mount = (root) => {
     mountHobbies(hobbiesEl),
     mountWater(waterEl),
     mountSleep(sleepEl),
-    mountForest(forestEl),
     mountLibrary(libraryEl, (open) => {
       covered = open;
       run();
@@ -64,6 +67,7 @@ export const mountHome: Mount = (root) => {
   return () => {
     onVisible = undefined;
     pond.destroy();
+    forest.destroy();
     off.forEach((fn) => fn());
     root.replaceChildren();
   };

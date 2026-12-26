@@ -6,8 +6,12 @@ export interface Progress {
   /** XP earned inside the current level, and the size of that level. */
   levelXp: number;
   levelSize: number;
-  /** Consecutive days with at least one hobby. Today counts once done; an unfinished today does not break it. */
+  /** Days in a row with at least one hobby. Today counts once done; an unfinished today does not break it. */
   streak: number;
+  /** Freezes left. Each one saves the streak on one missed day. */
+  freezes: number;
+  /** Missed days just before today that freezes saved. 0 once a hobby is done today. */
+  savedDays: number;
   /** What a hobby completed today earns, as a multiple of XP_PER_HOBBY. */
   multiplier: number;
   clarity: number;
@@ -16,6 +20,10 @@ export interface Progress {
 export const XP_PER_HOBBY = 10;
 const STREAK_BONUS = 0.1;
 const STREAK_BONUS_DAYS = 10;
+
+/** A freeze is earned each time the streak reaches a multiple of this. */
+export const DAYS_PER_FREEZE = 7;
+export const MAX_FREEZES = 2;
 
 const START_CLARITY = 0.7;
 const CLARITY_PER_ACTIVE_DAY = 0.15;
@@ -42,8 +50,16 @@ export interface ActiveDay {
   day: number;
   /** Days without a hobby since the active day before it. NaN on the first. */
   missed: number;
+  /** Days with a hobby in this streak. Days saved by a freeze keep it going but do not count. */
   streak: number;
+  /** Freezes left after this day. */
+  freezes: number;
   xp: number;
+}
+
+/** Missed days use one freeze each. When there are not enough, all are used up and the streak ends anyway. */
+function freeze(missed: number, streak: number, freezes: number) {
+  return { streak: missed > freezes ? 0 : streak, freezes: Math.max(0, freezes - missed) };
 }
 
 /** Every day with at least one hobby up to `today`, oldest first, and what it earned. */
@@ -59,12 +75,15 @@ export function activeDays(hobbyLog: AppState['hobbyLog'], today: DateKey): Acti
   days.sort((a, b) => a.day - b.day);
 
   let streak = 0;
+  let freezes = 0;
   let last = NaN;
   return days.map(({ day, done }) => {
     const missed = day - last - 1;
-    streak = missed === 0 ? streak + 1 : 1;
+    if (missed > 0) ({ streak, freezes } = freeze(missed, streak, freezes));
+    streak++;
+    if (streak % DAYS_PER_FREEZE === 0) freezes = Math.min(MAX_FREEZES, freezes + 1);
     last = day;
-    return { day, missed, streak, xp: done * Math.round(XP_PER_HOBBY * multiplierOn(streak)) };
+    return { day, missed, streak, freezes, xp: done * Math.round(XP_PER_HOBBY * multiplierOn(streak)) };
   });
 }
 
@@ -80,6 +99,8 @@ export function getProgress(state: Readonly<AppState>, today: DateKey): Progress
     xp += day.xp;
   }
   let streak = days.at(-1)?.streak ?? 0;
+  let freezes = days.at(-1)?.freezes ?? 0;
+  let savedDays = 0;
   const last = days.at(-1)?.day ?? NaN;
 
   const doneToday = last === now;
@@ -87,7 +108,8 @@ export function getProgress(state: Readonly<AppState>, today: DateKey): Progress
     // Today is still open, so only the full days before it count as missed.
     const missed = now - last - 1;
     if (missed > 0) {
-      streak = 0;
+      ({ streak, freezes } = freeze(missed, streak, freezes));
+      if (streak) savedDays = missed;
       clarity = clamp01(clarity - missed * CLARITY_PER_MISSED_DAY);
     }
   }
@@ -102,6 +124,8 @@ export function getProgress(state: Readonly<AppState>, today: DateKey): Progress
     levelXp,
     levelSize: sizeOfLevel(level),
     streak,
+    freezes,
+    savedDays,
     multiplier: multiplierOn(doneToday ? streak : streak + 1),
     clarity,
   };
