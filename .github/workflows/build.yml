@@ -151,28 +151,11 @@ jobs:
           pgrep -x koi-calendar
           test -f ~/Library/'Application Support'/com.yousifalsaeed.koicalendar/window.json
           bash scripts/check-year.sh shots
+      # On the same Mac, because GitHub can be short of them.
+      - name: Press the title bar buttons
+        run: bash scripts/check-buttons.sh shots
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: screenshots-macos, path: shots }
       - uses: actions/upload-artifact@v7
         with: { name: release-macos, path: out, if-no-files-found: error }
-
-  macos-buttons:
-    needs: macos
-    runs-on: macos-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
-        with: { name: release-macos, path: out }
-      - name: Press the title bar buttons
-        run: |
-          mkdir shots
-          hdiutil attach -nobrowse -mountpoint /tmp/koi out/Koi-Calendar.dmg
-          cp -R '/tmp/koi/Koi Calendar.app' /Applications/
-          bash scripts/sample-stars.sh
-          open '/Applications/Koi Calendar.app'
-          bash scripts/check-buttons.sh shots
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: screenshots-macos-buttons, path: shots }
