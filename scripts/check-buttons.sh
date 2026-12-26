@@ -90,14 +90,17 @@ lower_half() {
   picture "$1"
 }
 lower_half 8-lower-half
-# Begin, in the middle of the breathing panel, above the square at the end of the thin column. The sums follow --side in shell.css.
+# Begin, in the middle of the breathing panel, at the top of the last row. The sums follow .home-grid in shell.css.
 side=$(((w - 92) * 2025 / 10000))
 tall=$(((h - 48) * 4 / 10))
 [ "$side" -le "$tall" ] || side=$tall
 [ "$side" -ge 260 ] || side=260
 breathe=$((side * 72 / 100))
 [ "$breathe" -ge 225 ] || breathe=225
-click $((x + w - 12 - side / 2)) $((y + h - 12 - side - 12 - breathe / 2))
+left=$((w - 92 - side - 12))
+start=$(((left - side) / 2))
+[ "$start" -ge $((side + 12)) ] || start=$((side + 12))
+click $((x + 80 + start + side / 2)) $((y + h - 12 - side * 175 / 100 + breathe / 2))
 sleep 3
 picture 9-breathing
 if [ "$(uname)" != Darwin ]; then
