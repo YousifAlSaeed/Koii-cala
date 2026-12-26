@@ -250,6 +250,9 @@
   .wat-glass-box { flex: 0 1 auto; }
   .wat-info { align-content: center; justify-items: start; text-align: start; min-width: 90px; margin-inline-end: 38px; }
 }
+/* On one line, also with the wide letters of some Linux computers, or not at all. */
+@container (max-width: 320px) { .wat-note { margin-inline: -8px; font-size: 12px; } }
+@container (max-width: 275px) { .wat-note { display: none; } }
 @container (max-width: 260px) or (max-height: 250px) {
   .wat { padding: 8px 10px; gap: 2px; }
   .wat-body { gap: 4px; }
