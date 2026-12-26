@@ -1,21 +1,21 @@
 import { plural } from '../calendar/format';
-import { doneOn, levelOf, monthMarks, namedRows, WEEKS, weeksUntil } from '../core/consistency';
+import { doneOn, levelOf, monthMarks, WEEKS, weeksUntil } from '../core/consistency';
 import { addDays, today } from '../core/dates';
 import { goodDate, monthShort } from '../core/good';
 import { getState, subscribe } from '../core/store';
 import type { DateKey, Mount } from '../core/types';
 
-const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+/** From -1 to 1. Looks random, but a day always gets the same. */
+const stray = (n: number, by: number) => ((n * by) % 17) / 8 - 1;
 
-/** A year of days, a column for each week. The more of a day's hobbies are done, the brighter its square. */
+/** A year of days in the night sky, a column for each week. The more of a day's hobbies are done, the brighter its lantern. A day without is a star. */
 export const mountConsistency: Mount = (root) => {
   root.innerHTML = `
     <div class="con">
-      <header class="con-head"><h2>Consistency</h2><p class="con-count"><b></b><span> in the last year</span></p></header>
+      <header class="con-head"><h2>Consistency</h2><i class="con-sky"></i><p class="con-count"><b></b><span> in the last year</span></p></header>
       <div class="con-scroll">
         <div class="con-year">
           <div class="con-months" aria-hidden="true"></div>
-          <div class="con-names" aria-hidden="true"></div>
           <div class="con-days" tabindex="0" role="group"></div>
         </div>
       </div>
@@ -31,12 +31,12 @@ export const mountConsistency: Mount = (root) => {
 
   let day = '';
   let weekStart = -1;
-  /** From the first square to today. */
+  /** From the first lantern to today's. */
   let days: DateKey[] = [];
-  /** The square that the mouse or the arrow keys are on. */
+  /** The lantern that the mouse or the arrow keys are on. */
   let at: number | undefined;
 
-  /** The squares themselves, again on a new day. */
+  /** The lanterns themselves, again on a new day. */
   function draw() {
     const start = getState().settings.weekStart;
     if (day === today() && weekStart === start) return;
@@ -45,20 +45,21 @@ export const mountConsistency: Mount = (root) => {
     at = undefined;
     const weeks = weeksUntil(day, start);
     days = Array.from({ length: WEEKS * 7 }, (_, i) => addDays(weeks[Math.floor(i / 7)], i % 7)).filter((d) => d <= day);
-    grid.replaceChildren(...days.map(() => document.createElement('i')));
+    grid.replaceChildren(
+      ...days.map((d) => {
+        const lantern = document.createElement('i');
+        const n = Number(d.slice(5, 7)) * 31 + Number(d.slice(8));
+        lantern.style.setProperty('--x', stray(n, 12).toFixed(2));
+        lantern.style.setProperty('--y', stray(n, 7).toFixed(2));
+        lantern.style.setProperty('--turn', `${(stray(n, 2) * 9).toFixed(1)}deg`);
+        return lantern;
+      }),
+    );
     $('.con-months').replaceChildren(
       ...monthMarks(weeks).map(({ week, day: first }) => {
         const name = document.createElement('span');
         name.textContent = monthShort(first.slice(0, 7));
         name.style.gridColumn = String(week + 1);
-        return name;
-      }),
-    );
-    $('.con-names').replaceChildren(
-      ...namedRows(weeks[0]).map(({ row, day: first }) => {
-        const name = document.createElement('span');
-        name.textContent = weekday.format(new Date(`${first}T12:00`));
-        name.style.gridRow = String(row + 1);
         return name;
       }),
     );
@@ -92,16 +93,16 @@ export const mountConsistency: Mount = (root) => {
     days.forEach((d, i) => {
       const level = levelOf(doneOn(s, d));
       if (level === 4) full++;
-      const square = grid.children[i] as HTMLElement;
-      const was = Number(square.dataset.level ?? 0);
-      if (square.dataset.level === String(level)) return;
-      square.dataset.level = String(level);
-      // Lights up when something is ticked, not when the page opens.
+      const lantern = grid.children[i] as HTMLElement;
+      const was = Number(lantern.dataset.level ?? 0);
+      if (lantern.dataset.level === String(level)) return;
+      lantern.dataset.level = String(level);
+      // Rises from the hills when something is ticked, not when the page opens.
       if (first || before !== day) return;
-      square.classList.remove('is-lit');
+      lantern.classList.remove('is-lit');
       if (level <= was) return;
-      void square.offsetWidth; // starts the animation over
-      square.classList.add('is-lit');
+      void lantern.offsetWidth; // starts the animation over
+      lantern.classList.add('is-lit');
     });
     grid.lastElementChild!.classList.add('is-today');
     $('.con-count b').textContent = plural(full, 'full day');
@@ -120,7 +121,7 @@ export const mountConsistency: Mount = (root) => {
     const i = target === grid ? -1 : [...grid.children].indexOf(target as Element);
     return i < 0 ? undefined : i;
   };
-  // Between two squares it stays on the last one, so the line does not flicker.
+  // Between two lanterns it stays on the last one, so the line does not flicker.
   grid.addEventListener('pointerover', (e) => {
     const i = indexOf(e.target);
     if (i !== undefined) look(i);

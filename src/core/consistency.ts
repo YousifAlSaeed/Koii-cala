@@ -1,4 +1,4 @@
-import { addDays, fromKey } from './dates';
+import { addDays } from './dates';
 import { weekOf } from './sleep';
 import type { AppState, DateKey, Settings } from './types';
 
@@ -46,7 +46,3 @@ export function monthMarks(weeks: DateKey[]): { week: number; day: DateKey }[] {
   // The first month is often nearly over. Its name would run into the next.
   return marks.filter(({ week }, i) => (marks[i + 1]?.week ?? WEEKS + 1) - week > 2);
 }
-
-/** Monday, Wednesday and Friday, by their row. */
-export const namedRows = (week: DateKey) =>
-  [0, 1, 2, 3, 4, 5, 6].map((row) => addDays(week, row)).flatMap((day, row) => ([1, 3, 5].includes(fromKey(day).getDay()) ? [{ row, day }] : []));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doneOn, keepDue, levelOf, monthMarks, namedRows, WEEKS, weeksUntil } from '../src/core/consistency';
+import { doneOn, keepDue, levelOf, monthMarks, WEEKS, weeksUntil } from '../src/core/consistency';
 import { fromKey } from '../src/core/dates';
 import type { Hobby } from '../src/core/types';
 
@@ -64,10 +64,5 @@ describe('consistency', () => {
       marks.slice(1).forEach((m, i) => expect(m.week - marks[i].week).toBeGreaterThan(2));
       expect(new Set(marks.map((m) => m.day.slice(0, 7))).size).toBe(marks.length);
     }
-  });
-
-  it('names Monday, Wednesday and Friday wherever the week starts', () => {
-    expect(namedRows('2026-12-20').map((r) => r.row)).toEqual([1, 3, 5]);
-    expect(namedRows('2026-12-21').map((r) => r.row)).toEqual([0, 2, 4]);
   });
 });
