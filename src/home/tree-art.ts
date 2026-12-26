@@ -8,10 +8,27 @@ import { seeded } from '../pond/random';
 
 type Point = [x: number, y: number];
 
-/** The part of the drawing that is always in view. The water fills it from WATER_TOP down. */
+/** The middle of the drawing. Other shapes of box show more around it, see viewFor. The water is from WATER_TOP down. */
 export const VIEW = { x: -42, y: -32, width: 324, height: 266 };
+/** Everything that is drawn, from side to side, and how far the sky and the water go on past VIEW. */
+const WIDE = VIEW.width + 400;
+const LEFT = VIEW.x - 200;
+const MORE_SKY = 600;
+const MORE_WATER = 300;
+/** The tree and the moon, which are never cut off at the sides. */
+const TREE_WIDTH = 276;
 export const WATER_TOP = 158;
 const BOTTOM = VIEW.y + VIEW.height;
+
+/** The part of the drawing that a box of this size shows, and the size of one unit of it. */
+export function viewFor(boxWidth: number, boxHeight: number) {
+  const scale = Math.max(boxWidth / WIDE, Math.min(boxHeight / VIEW.height, boxWidth / TREE_WIDTH));
+  const width = boxWidth / scale;
+  const height = boxHeight / scale;
+  // A tall box has room left: most of it is sky, the rest water. A very wide one loses some sky.
+  const extra = height - VIEW.height;
+  return { scale, x: VIEW.x + (VIEW.width - width) / 2, y: VIEW.y - (extra > 0 ? extra * 0.6 : extra), width, height };
+}
 
 interface Limb {
   /** A curve from its base, pulled towards the middle point, to its tip. */
@@ -155,25 +172,21 @@ function tree(step: number, before: number): string {
 }
 
 const svg = (name: string, body: string) =>
-  `<svg class="${name}" viewBox="${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`;
+  `<svg class="${name}" viewBox="${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}" aria-hidden="true">${body}</svg>`;
 
-// Wider than the view, for boxes that are wider than the drawing.
-const LEFT = VIEW.x - 80;
-const WIDE = VIEW.width + 160;
-
-const STARS: Point[] = [[-24, 30], [8, 18], [-14, 84], [120, 14], [182, 22], [256, 84], [268, 22], [236, 112], [24, 8], [60, -16], [164, -20], [222, -8]];
+const STARS: Point[] = [[-24, 30], [8, 18], [-14, 84], [120, 14], [182, 22], [256, 84], [268, 22], [236, 112], [24, 8], [60, -16], [164, -20], [222, -8], [300, -12], [316, 44], [346, 6], [376, 62], [408, 24], [-62, 62], [-84, 4], [-118, 48], [10, -52], [92, -66], [148, -48], [206, -60], [38, -96], [120, -112], [232, -102], [180, -140], [64, -150], [-8, -128], [136, -186], [222, -178], [24, -200]];
 const SKY = `
   <defs>
-    <linearGradient id="forest-sky" x2="0" y2="1"><stop stop-color="#172845"/><stop offset="1" stop-color="#4d6885"/></linearGradient>
-    <linearGradient id="forest-water" x2="0" y2="1"><stop stop-color="#46798c"/><stop offset="1" stop-color="#204a5c"/></linearGradient>
-    <clipPath id="forest-pond"><rect x="${LEFT}" y="${WATER_TOP}" width="${WIDE}" height="${BOTTOM - WATER_TOP}"/></clipPath>
+    <linearGradient id="forest-sky" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${VIEW.y - 190}" y2="${WATER_TOP}"><stop stop-color="#0d1930"/><stop offset="0.3" stop-color="#111f39"/><stop offset="0.5" stop-color="#172845"/><stop offset="0.68" stop-color="#253a58"/><stop offset="1" stop-color="#4d6885"/></linearGradient>
+    <linearGradient id="forest-water" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${WATER_TOP}" y2="${BOTTOM}"><stop stop-color="#46798c"/><stop offset="1" stop-color="#204a5c"/></linearGradient>
+    <clipPath id="forest-pond"><rect x="${LEFT}" y="${WATER_TOP}" width="${WIDE}" height="${BOTTOM + MORE_WATER - WATER_TOP}"/></clipPath>
   </defs>
-  <rect x="${LEFT}" y="${VIEW.y}" width="${WIDE}" height="${WATER_TOP - VIEW.y + 2}" fill="url(#forest-sky)"/>
+  <rect x="${LEFT}" y="${VIEW.y - MORE_SKY}" width="${WIDE}" height="${WATER_TOP - VIEW.y + MORE_SKY + 2}" fill="url(#forest-sky)"/>
   <g fill="#fff" opacity="0.6">${STARS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1"/>`).join('')}</g>
   <circle cx="238" cy="42" r="15" fill="#f4ead2"/>
-  <path d="M60 158Q104 126 146 146Q194 116 282 142L362 150V160H60Z" fill="#2f4d69"/>
+  <path d="M60 158Q104 126 146 146Q194 116 282 142Q344 122 404 142T490 146V160H60Z" fill="#2f4d69"/>
   <path d="M198 159Q229 133 260 159" fill="none" stroke="#b5483f" stroke-width="4"/>
-  <rect x="${LEFT}" y="${WATER_TOP}" width="${WIDE}" height="${BOTTOM - WATER_TOP}" fill="url(#forest-water)"/>`;
+  <rect x="${LEFT}" y="${WATER_TOP}" width="${WIDE}" height="${BOTTOM + MORE_WATER - WATER_TOP}" fill="url(#forest-water)"/>`;
 
 const BANK = `
   <path d="M${LEFT} 152L-42 150Q46 138 100 160Q84 180-42 186L${LEFT} 187Z" fill="#4f8557"/>

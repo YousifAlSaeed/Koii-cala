@@ -38,7 +38,8 @@ You only download it once. After that, press **Updates** in the app to get new v
 - **Water.** Choose how many liters you want in a day (2 is the usual) and how many cups to drink them in. One click on the glass is one cup.
 - **Library.** A shelf for your books: what you're reading and on which page, what's up next, and what you finished. Open it to see every book and your goal for the year.
 - **Forest.** A tree that grows at most one step a day, and only when that day's hobbies earn enough XP: 10 at first, then 20, 30 for green leaves and 40 for pink ones. It stands by a small pond, and is full grown after 30 steps, green after 65 and all sakura after 100. Missed days pause it, but it never shrinks. Click the water to feed the koi. Three badges show your level, your streak and your freezes: every 7 days in a row earn a freeze, you can hold 2, and each one saves your streak on a day you miss.
-- **Sleep.** Slide the half circle to the hours you slept, for any day of this week. The goal is 8 hours. The week starts on Sunday, or the day you choose.
+- **Sleep.** Drag the moon along its arc to the hours you slept, for any day of this week. The goal is 8 hours. The week starts on Sunday, or the day you choose.
+- **Breathe.** Press Begin and breathe with the flower: 4 seconds in, 6 seconds out, for 1, 3, 5 or 10 minutes.
 - **Calendar.** A month view for your plans, with reminders. It also shows which days you did your hobbies and reached your water goal.
 - **Window modes.** Normal, pinned to the desktop or always on top, each in full or widget size. Closing the window keeps the app in the tray, where the pond stops drawing. On Hyprland, which places windows itself, there is no title bar and these choices are hidden.
 
@@ -80,7 +81,7 @@ Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing
 | Folder | Contents |
 | --- | --- |
 | `src/pond` | Water, koi, plants and daylight |
-| `src/home` | Hobbies, library, water, forest and sleep panels |
+| `src/home` | Hobbies, library, water, forest, sleep and breathing panels |
 | `src/calendar`, `src/settings` | The other two screens |
 | `src/core` | Saved data, XP rules, reminders and the link to the desktop |
 | `src/updates` | What's new and the update window |

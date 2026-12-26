@@ -5,7 +5,7 @@ import { getState, subscribe } from '../core/store';
 import { createSchool } from './forest-koi';
 import { anchorPopup } from './popup';
 import { FLAME, SNOWFLAKE } from './stats';
-import { backSvg, frontSvg, VIEW, WATER_TOP } from './tree-art';
+import { backSvg, frontSvg, viewFor, WATER_TOP } from './tree-art';
 
 const GROW_MS = 1400;
 /** Calm enough to look smooth, and half the work of every frame. */
@@ -53,10 +53,17 @@ export function mountForest(root: HTMLElement) {
   // --- The tree ---
   let shown = -1;
   let growing = 0;
+  let view = viewFor(1, 1);
+
+  /** Shows the part of the drawing that suits the box. */
+  function aim() {
+    for (const layer of [back, front]) layer.firstElementChild?.setAttribute('viewBox', `${view.x} ${view.y} ${view.width} ${view.height}`);
+  }
 
   function paintTree(step: number, before = step) {
     back.innerHTML = backSvg(step);
     front.innerHTML = frontSvg(step, before);
+    aim();
   }
 
   function draw(step: number) {
@@ -80,23 +87,23 @@ export function mountForest(root: HTMLElement) {
   // --- The koi. They only swim while they can be seen ---
   const school = createSchool();
   const c = canvas.getContext('2d')!;
-  let scale = 1;
   let running = false;
   let inView = false;
   let swimming = 0;
   let last = 0;
 
-  /** The drawing fills the box from the bottom up, like `xMidYMax slice` does for the tree. */
+  /** The koi are drawn on a canvas over the water, which has to match the drawing around it. */
   function fit() {
     const { clientWidth: width, clientHeight: height } = box;
     if (!width || !height) return;
-    scale = Math.max(width / VIEW.width, height / VIEW.height);
-    const deep = (VIEW.y + VIEW.height - WATER_TOP) * scale;
+    view = viewFor(width, height);
+    aim();
+    const deep = (view.y + view.height - WATER_TOP) * view.scale;
     water.style.height = `${deep}px`;
     canvas.width = Math.round(width * devicePixelRatio);
     canvas.height = Math.round(deep * devicePixelRatio);
-    const s = scale * devicePixelRatio;
-    c.setTransform(s, 0, 0, s, canvas.width / 2 - (VIEW.x + VIEW.width / 2) * s, -WATER_TOP * s);
+    const s = view.scale * devicePixelRatio;
+    c.setTransform(s, 0, 0, s, -view.x * s, -WATER_TOP * s);
     school.draw(c);
   }
 
@@ -121,7 +128,7 @@ export function mountForest(root: HTMLElement) {
     if (e.detail === 0) school.feedAnywhere();
     else {
       const at = water.getBoundingClientRect();
-      school.feed(VIEW.x + VIEW.width / 2 + (e.clientX - at.left - at.width / 2) / scale, WATER_TOP + (e.clientY - at.top) / scale);
+      school.feed(view.x + (e.clientX - at.left) / view.scale, WATER_TOP + (e.clientY - at.top) / view.scale);
     }
     run();
   });

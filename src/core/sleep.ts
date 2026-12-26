@@ -1,5 +1,5 @@
 import { addDays, fromKey } from './dates';
-import { MAX_SLEEP, STEP_SLEEP, type AppState, type DateKey, type Settings } from './types';
+import { MAX_SLEEP, SLEEP_GOAL, STEP_SLEEP, type AppState, type DateKey, type Settings } from './types';
 
 /** The seven days of the week that `day` is in. */
 export function weekOf(day: DateKey, weekStart: Settings['weekStart']): DateKey[] {
@@ -21,4 +21,11 @@ export function sleepText(hours: number): string {
   const minutes = Math.round(hours * 60);
   const rest = minutes % 60;
   return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ''}`;
+}
+
+/** How far a night is from the goal, such as "1h short of 8h". */
+export function sleepGap(hours: number | undefined): string {
+  if (hours === undefined) return 'Not logged';
+  if (hours === SLEEP_GOAL) return `${SLEEP_GOAL}h goal met`;
+  return `${Math.abs(hours - SLEEP_GOAL)}h ${hours < SLEEP_GOAL ? 'short of' : 'over'} ${SLEEP_GOAL}h`;
 }

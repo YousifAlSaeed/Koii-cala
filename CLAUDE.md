@@ -9,6 +9,7 @@ A Tauri 2 desktop app: TypeScript in `src`, Rust in `src-tauri`. See `README.md`
 - The page runs in Edge WebView2 on Windows and in WebKit on Linux and macOS. Use only web features that Chrome 120 and Safari 17 both have.
 - Words that differ between systems, such as "Start with Windows" or "taskbar", go in `WORDS` in `src/settings/settings.ts`, or use `os` from `src/core/platform.ts`.
 - Shortcuts use Ctrl on Windows and Linux, and Command on macOS (`e.ctrlKey || e.metaKey`).
+- Always keep Linux users on Hyprland in mind. It places and sizes the window itself, so there is no title bar, and the window can be any shape, also smaller than the app's own minimum. Look at each change to the page with `?hyprland` at the end of the preview's address, in small, wide and tall windows.
 - Linux tray icons send no click events, and some desktops show no tray at all. Never make the tray the only way to do something.
 
 ## Checks

@@ -1,0 +1,51 @@
+/* Breathe: a flower of soft circles that opens and closes with your breath, in the same night as sleep. */
+.breathe {
+  --night-soft: #cbc5f4; --night-font: 'Instrument Serif', Georgia, serif;
+  /* One part of 316 of the panel's height, or less in a narrow panel. */
+  --u: min(100cqh / 316, 100cqw / 215);
+  position: relative; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px;
+  background: linear-gradient(#1f1f48, #2b2f6e 55%, #5b4688);
+}
+:is(.breathe-head, .breathe-go, .breathe-minutes) { position: relative; }
+.breathe-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; pointer-events: none; }
+.breathe h2 { color: #fff; font: 400 25px/32px var(--night-font); }
+.breathe-side { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--night-soft); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+
+.breathe-go { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0; border-radius: 12px; color: #fff; }
+.breathe-go > * { grid-area: 1 / 1; }
+.breathe-flower { position: relative; width: 0; height: 0; isolation: isolate; animation: breathe-turn 90s linear infinite; }
+@keyframes breathe-turn { to { rotate: 360deg; } }
+.breathe-flower i {
+  --out: 28; --size: 1; position: absolute; width: calc(var(--u) * 68); height: calc(var(--u) * 68); margin: calc(var(--u) * -34); border-radius: 50%;
+  background: #7f8cf0; opacity: 0.23; mix-blend-mode: screen;
+  transform: rotate(var(--turn)) translateY(calc(var(--u) * var(--out) * -1)) scale(var(--size));
+  transition: transform var(--takes) cubic-bezier(0.37, 0, 0.63, 1);
+}
+.breathe-flower i:nth-child(4n + 2) { background: #b48ae0; }
+.breathe-flower i:nth-child(4n + 3) { background: #6fb3e8; }
+.breathe-flower i:nth-child(4n) { background: #d79ad0; }
+.breathe-flower[data-step='in'] i { --out: 42; --size: 1.14; }
+.breathe-flower[data-step='out'] i { --out: 14; --size: 0.84; }
+.breathe-says { position: relative; }
+.breathe-says b { display: block; font: 400 25px/1.15 var(--night-font); }
+.breathe-count { display: block; height: 18px; margin-bottom: -18px; font-size: 14px; line-height: 18px; font-variant-numeric: tabular-nums; }
+
+.breathe-minutes { flex: none; display: flex; justify-content: center; gap: 7px; }
+.breathe-minutes button { min-height: 32px; padding: 0 13px; border-radius: 16px; background: rgb(255 255 255 / 0.13); color: var(--night-soft); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background 0.15s; }
+.breathe-minutes button:hover { background: rgb(255 255 255 / 0.22); }
+.breathe-minutes [aria-pressed='true'], .breathe-minutes [aria-pressed='true']:hover { background: #efeafd; color: #2b2a5c; }
+
+@container (max-width: 300px) or (max-height: 260px) {
+  .breathe { padding: 8px 10px 10px; }
+  .breathe h2 { font-size: 21px; line-height: 28px; }
+  .breathe-side { font-size: 12.5px; }
+  .breathe-says b { font-size: 21px; }
+  .breathe-minutes { gap: 4px; }
+  .breathe-minutes button { padding: 0 7px; font-size: 12px; }
+}
+/* Only a tiling desktop makes it this narrow. */
+@container (max-width: 220px) {
+  .breathe-minutes { gap: 3px; }
+  .breathe-minutes button { padding: 0 4px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .breathe-flower { animation: none; } }

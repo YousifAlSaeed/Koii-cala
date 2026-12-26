@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageSleep, clampSleep, sleepText, weekOf } from '../src/core/sleep';
+import { averageSleep, clampSleep, sleepGap, sleepText, weekOf } from '../src/core/sleep';
 
 describe('sleep', () => {
   it('finds the week around a day, from Sunday or from Monday', () => {
@@ -28,5 +28,9 @@ describe('sleep', () => {
 
   it('writes hours as people say them', () => {
     expect([8, 7.5, 0].map(sleepText)).toEqual(['8 h', '7 h 30 min', '0 h']);
+  });
+
+  it('says how far a night is from the goal', () => {
+    expect([undefined, 0, 6.5, 8, 9].map(sleepGap)).toEqual(['Not logged', '8h short of 8h', '1.5h short of 8h', '8h goal met', '1h over 8h']);
   });
 });

@@ -184,7 +184,7 @@ export function createSchool(rand: () => number = Math.random) {
     /** The food is eaten and the water is still. */
     settled: () => !food.length && !rings.length,
     draw(c: CanvasRenderingContext2D) {
-      c.clearRect(VIEW.x - 200, WATER_TOP, VIEW.width + 400, VIEW.height);
+      c.clearRect(VIEW.x - 200, WATER_TOP, VIEW.width + 400, VIEW.height + 300);
       c.lineJoin = 'round';
       for (const { x, z, age } of rings) {
         const r = 3 + age * 13;

@@ -1,38 +1,58 @@
-/* Sleep: a half-circle slider and the days of this week. */
-.sleep { --night: #bdb2f0; height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
-.sleep-head { flex: none; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
-.sleep h2 { font-size: 20px; line-height: 32px; }
-.sleep-average { min-width: 0; margin-top: 5px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 13px; }
-
-.sleep-box { flex: 1; min-height: 0; display: flex; justify-content: center; container-type: size; }
-.sleep-dial { width: min(100cqw, 100cqh * 200 / 116); align-self: center; aspect-ratio: 200 / 116; border-radius: 100px 100px 12px 12px; touch-action: none; }
-.sleep-dial svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.sleep-track, .sleep-arc { fill: none; stroke-width: 15; cursor: pointer; }
-.sleep-track { stroke: var(--raised); }
-.sleep-arc { stroke: var(--night); stroke-linecap: round; }
-.is-empty .sleep-arc { stroke: none; }
-.sleep-goal { fill: var(--text); opacity: 0.75; pointer-events: none; }
-.sleep-knob { fill: var(--text); stroke: var(--surface); stroke-width: 4; cursor: grab; }
-.sleep-dial:active .sleep-knob { cursor: grabbing; }
-.sleep-dial text { text-anchor: middle; pointer-events: none; }
-.sleep-day, .sleep-of { fill: var(--muted); font-size: 14px; }
-.sleep-hours { fill: var(--text); font: 700 40px var(--display); }
-
-.sleep-week { flex: none; display: flex; justify-content: center; gap: 8px; }
-.sleep-week button {
-  position: relative; width: 32px; height: 32px; padding: 0; overflow: hidden; border: 1.5px solid var(--edge); border-radius: 50%;
-  background: linear-gradient(to top, rgb(189 178 240 / 0.5) var(--full), transparent var(--full)); font-size: 13px; font-weight: 600;
-  transition: border-color 0.15s;
+/* Sleep: a night sky, a moon that slides along a half circle, and the days of this week. */
+.sleep {
+  --night-soft: #cbc5f4; --night-font: 'Instrument Serif', Georgia, serif;
+  position: relative; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 12px;
+  background: linear-gradient(#1f1f48, #2b2f6e 50%, #41397c 72%, #69508f);
 }
-.sleep-week button:hover { border-color: var(--muted); }
-.sleep-week .is-today { color: var(--hi); }
-.sleep-week [aria-pressed='true'] { border-color: var(--text); }
-.sleep-week button:disabled { border-color: transparent; color: var(--muted); opacity: 0.6; cursor: default; }
+:is(.sleep-head, .sleep-box, .sleep-week) { position: relative; }
+.night-stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.night-stars + .night-stars { animation: night-twinkle 5s ease-in-out infinite alternate; }
+@keyframes night-twinkle { to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .night-stars + .night-stars { animation: none; } }
+
+.sleep-head { flex: none; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.sleep h2 { color: #fff; font: 400 25px/32px var(--night-font); }
+.sleep-gap { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: end; color: var(--night-soft); font-size: 13.5px; }
+.sleep-head .panel-icon { margin-inline-end: -6px; background: rgb(255 255 255 / 0.08); color: var(--night-soft); }
+.sleep-head .panel-icon:is(:hover, .is-open) { background: rgb(255 255 255 / 0.14); color: #fff; }
+
+.sleep-box { flex: 1; min-height: 0; }
+.sleep-dial { height: 100%; border-radius: 12px; touch-action: none; }
+.sleep-dial svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.sleep-track, .sleep-arc { fill: none; stroke-width: 12; stroke-linecap: round; cursor: pointer; pointer-events: stroke; }
+.sleep-track { stroke: rgb(255 255 255 / 0.14); }
+.sleep-arc { stroke: url(#sleep-arc-fill); }
+.is-empty .sleep-arc { stroke: none; }
+.sleep-dot { fill: var(--night-soft); opacity: 0.6; }
+.sleep-goal { fill: #f3dfa6; }
+.sleep-moon > :nth-child(3) { cursor: grab; pointer-events: fill; }
+.sleep-dial:active .sleep-moon > :nth-child(3) { cursor: grabbing; }
+.sleep-dial:focus-visible { outline: none; }
+.sleep-dial:focus-visible .sleep-moon > :nth-child(2) { fill: none; stroke: #fff; stroke-width: 1.5; opacity: 1; }
+.sleep-dial text { text-anchor: middle; }
+.sleep-hours { fill: #fff; font: 400 40px var(--night-font); }
+.sleep-unit { font-size: 19px; }
+.sleep-hint { fill: var(--night-soft); font-size: 9.5px; }
+
+.sleep-week { flex: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.sleep-week button { display: grid; justify-items: center; gap: 5px; padding: 4px 0 0; border-radius: var(--radius-s); color: var(--night-soft); font-size: 12px; line-height: 16px; }
+.sleep-week i {
+  position: relative; width: 32px; height: 42px; overflow: hidden; border-radius: 16px; background: rgb(255 255 255 / 0.15);
+  outline: 1.5px solid transparent; outline-offset: 2px; transition: background 0.15s, outline-color 0.15s;
+}
+.sleep-week i::before { content: ''; position: absolute; inset: auto 0 0; height: var(--full); border-radius: 16px; background: linear-gradient(#eccfa4, #b496dc); }
+.sleep-week button:hover i { background: rgb(255 255 255 / 0.26); }
+.sleep-week .is-today { color: #fff; font-weight: 700; }
+.sleep-week [aria-pressed='true'] { color: #fff; }
+.sleep-week [aria-pressed='true'] i { outline-color: rgb(255 255 255 / 0.7); }
+.sleep-week button:disabled { opacity: 0.45; cursor: default; }
+.sleep-week button:disabled:hover i { background: rgb(255 255 255 / 0.15); }
 .sleep-clear:disabled { opacity: 0.5; cursor: default; }
 
-@container (max-width: 260px) or (max-height: 200px) {
-  .sleep { padding: 8px 10px; gap: 5px; }
-  .sleep h2 { font-size: 16px; line-height: 28px; }
-  .sleep-week { gap: 5px; }
-  .sleep-week button { width: 26px; height: 26px; font-size: 12px; }
+@container (max-width: 300px) or (max-height: 300px) {
+  .sleep { padding: 8px 10px; gap: 4px; }
+  .sleep h2 { font-size: 21px; line-height: 28px; }
+  .sleep-gap { font-size: 12.5px; }
+  .sleep-week i { width: 24px; height: 31px; }
+  .sleep-week button { gap: 3px; }
 }

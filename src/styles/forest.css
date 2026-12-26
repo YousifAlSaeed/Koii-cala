@@ -1,4 +1,4 @@
-/* The forest: one tree by a pond, in a box the size of the water panel. */
+/* The forest: one tree by a pond, in a box under the library. */
 .tree { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
 .tree-head { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .tree h2 { font-size: 20px; line-height: 32px; }
@@ -36,4 +36,11 @@
   .tree-next { font-size: 12px; }
   .tree-badges { gap: 4px; }
   .tree-badge { gap: 3px; padding: 0 7px 0 5px; }
+}
+/* Only a tiling desktop makes it this narrow. */
+@container (max-width: 220px) {
+  .tree h2 { font-size: 14px; }
+  .tree-badges { gap: 3px; }
+  .tree-badge { padding: 0 5px 0 4px; font-size: 12px; }
+  .tree-badge:not([data-badge='level']) svg { width: 14px; }
 }
