@@ -105,12 +105,9 @@ picture 9-breathing
 from=$((80 + half + breathe + 24))
 if [ $((w - 12 - from)) -gt 560 ]; then pull=$((w - 12 - 210)); else pull=$((from + (w - 12 - from) / 4)); fi
 click $((x + pull)) $((y + h - 12 - unit * 75 / 100 - 28))
-sleep 0.4
-picture 11-unfolding
-sleep 0.3
-picture 12-unfolding
+for i in 1 2 3 4 5 6 7 8; do picture "11-unfolding-$i"; done
 sleep 4
-picture 13-paper
+picture 12-paper
 click $((x + 100)) $((y + h / 2))
 sleep 2
 if [ "$(uname)" != Darwin ]; then
