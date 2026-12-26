@@ -5,6 +5,7 @@ import { getState, subscribe } from '../core/store';
 import type { Mount } from '../core/types';
 import { createPond } from '../pond/pond';
 import { mountBreathe } from './breathe';
+import { mountConsistency } from './consistency';
 import { mountForest } from './forest';
 import { mountGood } from './good';
 import { mountGreeting } from './greeting';
@@ -36,10 +37,11 @@ export const mountHome: Mount = (root) => {
           <section class="panel forest-panel" aria-label="Forest"></section>
           <section class="panel breathe-panel" aria-label="Breathe"></section>
           <section class="panel good-panel" aria-label="Good things"></section>
+          <section class="panel consistency-panel" aria-label="Consistency"></section>
         </div>
       </div>
     </div>`;
-  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, forestEl, breatheEl, goodEl] = root.querySelectorAll<HTMLElement>('.panel');
+  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, forestEl, breatheEl, goodEl, consistencyEl] = root.querySelectorAll<HTMLElement>('.panel');
 
   const look = () => getPondLook(getProgress(getState(), today()));
   const pond = createPond(pondEl, look(), getState().settings.quality);
@@ -67,6 +69,7 @@ export const mountHome: Mount = (root) => {
     mountBreathe(breatheEl),
     mountLibrary(libraryEl, cover('library')),
     mountGood(goodEl, cover('paper')),
+    mountConsistency(consistencyEl),
     subscribe((s) => {
       pond.setLook(look());
       pond.setQuality(s.settings.quality);

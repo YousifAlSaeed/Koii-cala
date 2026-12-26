@@ -1,3 +1,4 @@
+import { keepDue } from '../core/consistency';
 import { today } from '../core/dates';
 import { getProgress, XP_PER_HOBBY } from '../core/progression';
 import { getState, subscribe, update } from '../core/store';
@@ -128,6 +129,7 @@ export const mountHobbies: Mount = (root) => {
       const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
       if (next.length) s.hobbyLog[day] = next;
       else delete s.hobbyLog[day];
+      keepDue(s, day);
     });
     if (!isDone(id)) return;
     const after = getProgress(getState(), today());
@@ -140,6 +142,7 @@ export const mountHobbies: Mount = (root) => {
     update((s) => {
       const hobby = s.hobbies.find((h) => h.id === id);
       if (hobby) hobby.archived = archived;
+      keepDue(s, today());
     });
 
   function remove(id: string, name: string) {
@@ -169,7 +172,12 @@ export const mountHobbies: Mount = (root) => {
     // Adding a removed hobby again brings the old one back, so it can't be counted twice in a day.
     const id = twin?.id ?? crypto.randomUUID();
     if (twin) setArchived(id, false);
-    else update((s) => s.hobbies.push({ id, name, createdOn: today(), archived: false }));
+    else {
+      update((s) => {
+        s.hobbies.push({ id, name, createdOn: today(), archived: false });
+        keepDue(s, today());
+      });
+    }
     form.hidePopover();
     items.get(id)?.el.scrollIntoView({ block: 'nearest' });
     items.get(id)?.focus();

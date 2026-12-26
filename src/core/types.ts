@@ -84,6 +84,8 @@ export interface AppState {
   hobbies: Hobby[];
   /** Hobby ids completed on each day. XP and streaks are derived from this. */
   hobbyLog: Record<DateKey, string[]>;
+  /** How many hobbies there were on each day that has any done. */
+  hobbyDue: Record<DateKey, number>;
   water: Record<DateKey, WaterDay>;
   /** Hours slept, by the day the sleeper woke up. A day that was not logged is left out. */
   sleep: Record<DateKey, number>;

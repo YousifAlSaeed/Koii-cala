@@ -35,6 +35,7 @@ You only download it once. After that, press **Updates** in the app to get new v
 - **Koi pond.** A cherry blossom pond. The water ripples when your mouse touches it, and the koi react. The light follows your PC's clock through morning, sunset and moonlight.
 - **Greeting.** Good morning, afternoon or evening, by name. It uses your username until you enter a name in Settings.
 - **Hobbies.** Each hobby is a card. Click it on the days you do it, and it lights up in the color you choose. Each earns XP, and daily streaks earn up to double. Levels bring more koi, lily pads, lotus, petals and fireflies. Miss some days and the water slowly turns murky, but you never lose XP or anything in the pond.
+- **Consistency.** A year of small squares, one for each day and a column for each week. A square is light green when you did some of that day's hobbies, and fully bright when you did all of them. Point at one to see what you did.
 - **Water.** Choose how many liters you want in a day (2 is the usual) and how many cups to drink them in. One click on the glass is one cup.
 - **Library.** A shelf for your books: what you're reading and on which page, what's up next, and what you finished. Open it to see every book and your goal for the year.
 - **Forest.** A tree that grows at most one step a day, and only when that day's hobbies earn enough XP: 10 at first, then 20, 30 for green leaves and 40 for pink ones. It stands by a small pond, and is full grown after 30 steps, green after 65 and all sakura after 100. Missed days pause it, but it never shrinks. Click the water to feed the koi. Three badges show your level, your streak and your freezes: every 7 days in a row earn a freeze, you can hold 2, and each one saves your streak on a day you miss.
@@ -82,7 +83,7 @@ Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing
 | Folder | Contents |
 | --- | --- |
 | `src/pond` | Water, koi, plants and daylight |
-| `src/home` | Hobbies, library, water, forest, sleep, breathing and good things panels |
+| `src/home` | Hobbies, library, water, forest, sleep, breathing, good things and consistency panels |
 | `src/calendar`, `src/settings` | The other two screens |
 | `src/core` | Saved data, XP rules, reminders and the link to the desktop |
 | `src/updates` | What's new and the update window |

@@ -9,6 +9,7 @@ import './styles/forest.css';
 import './styles/sleep.css';
 import './styles/breathe.css';
 import './styles/good.css';
+import './styles/consistency.css';
 import './styles/library.css';
 import './styles/calendar.css';
 import './styles/settings.css';

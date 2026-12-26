@@ -27,7 +27,7 @@ nav [data-act='updates'] { margin-top: auto; }
 main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; overflow: hidden; }
 .panel { position: relative; min-width: 0; min-height: 0; border-radius: var(--radius); background: var(--surface); overflow: hidden; container-type: size; }
 
-/* Pond across the top. Under it hobbies, the library, which is taller, and beside them a column with water and sleep. Last a row with the forest, breathing and good things. */
+/* Pond across the top. Under it hobbies, the library, which is taller, and beside them a column with water and sleep. Last a row with the forest, breathing and good things, and under those two the year of hobbies. */
 .home { position: relative; height: 100%; container-type: size; }
 /* The forest is below the fold. The bar sits in the free space beside the panels, so it takes no width from them. */
 .home-scroll { width: calc(100% + 12px); height: 100%; overflow: hidden auto; border-radius: var(--radius) 0 0 var(--radius); }
@@ -65,18 +65,21 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
 .sleep-panel { flex: 1 0 max(225px, var(--unit) * 0.66); }
 /* From breathing to the edge of the page. */
 .good-panel { grid-area: forest; margin-inline-start: calc(var(--half) + var(--breathe) + 2 * var(--gap)); height: var(--unit); }
+/* Under those two, down to where the forest ends. */
+.consistency-panel { grid-area: forest; align-self: end; margin-inline-start: calc(var(--half) + var(--gap)); height: calc(var(--forest) - var(--unit) - var(--gap)); }
 
 /* A tiling desktop can make the window narrower than the app itself allows: one column. */
 @media (max-width: 700px) {
   html:not(.compact) .home-grid {
-    grid-template: 170px 230px 230px 320px 290px 250px 280px 330px / minmax(0, 1fr);
-    grid-template-areas: 'pond' 'hobbies' 'water' 'library' 'sleep' 'forest' 'breathe' 'good';
+    grid-template: 170px 230px 230px 320px 290px 250px 280px 330px 200px / minmax(0, 1fr);
+    grid-template-areas: 'pond' 'hobbies' 'water' 'library' 'sleep' 'forest' 'breathe' 'good' 'consistency';
   }
   html:not(.compact) .side { display: contents; }
   html:not(.compact) .sleep-panel { grid-area: sleep; }
   html:not(.compact) .forest-panel { width: auto; }
   html:not(.compact) .breathe-panel { grid-area: breathe; margin: 0; width: auto; height: auto; }
   html:not(.compact) .good-panel { grid-area: good; margin: 0; height: auto; }
+  html:not(.compact) .consistency-panel { grid-area: consistency; align-self: stretch; margin: 0; height: auto; }
 }
 
 /* Hyprland, which moves and closes windows itself. */
@@ -87,8 +90,8 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
 .compact #app { grid-template: 30px minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: 'bar' 'main'; }
 .compact nav, .compact .titlebar-name, .compact [data-act='max'], .compact [data-act='min'] { display: none; }
 .compact .titlebar { justify-content: flex-end; }
-/* No room for books, the forest, sleep, breathing or good things in the widget. */
-.compact .library-panel, .compact .lib-page, .compact .forest-panel, .compact .sleep-panel, .compact .breathe-panel, .compact .good-panel { display: none; }
+/* No room for books, the forest, sleep, breathing, good things or the year in the widget. */
+.compact .library-panel, .compact .lib-page, .compact .forest-panel, .compact .sleep-panel, .compact .breathe-panel, .compact .good-panel, .compact .consistency-panel { display: none; }
 .compact .side { display: contents; }
 .compact main { padding: 0 8px 8px; }
 .compact .home-scroll { width: 100%; overflow: hidden; }

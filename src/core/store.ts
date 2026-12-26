@@ -24,6 +24,7 @@ export function defaultState(): AppState {
     },
     hobbies: [],
     hobbyLog: {},
+    hobbyDue: {},
     water: {},
     sleep: {},
     events: [],
