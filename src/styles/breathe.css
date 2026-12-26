@@ -45,8 +45,8 @@
   .breathe-minutes { gap: 4px; }
   .breathe-minutes button { padding: 0 7px; font-size: 12px; }
 }
-/* Only a tiling desktop makes it this narrow. */
-@container (max-width: 220px) {
+/* Wide letters, as on some Linux computers, need this in the smallest window. */
+@container (max-width: 250px) {
   .breathe-minutes { gap: 3px; }
   .breathe-minutes button { padding: 0 4px; font-size: 11px; }
 }

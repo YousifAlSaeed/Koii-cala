@@ -27,7 +27,7 @@ nav [data-act='updates'] { margin-top: auto; }
 main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; overflow: hidden; }
 .panel { position: relative; min-width: 0; min-height: 0; border-radius: var(--radius); background: var(--surface); overflow: hidden; container-type: size; }
 
-/* Pond across the top. Under it hobbies, the library, which is taller, and beside them a thin column with water and sleep. Last a row with the forest, breathing and a square. */
+/* Pond across the top. Under it hobbies, the library, which is taller, and beside them a thin column with water and sleep. Last a row with the forest, breathing, and room for one more. */
 .home { position: relative; height: 100%; container-type: size; }
 /* The forest is below the fold. The bar sits in the free space beside the panels, so it takes no width from them. */
 .home-scroll { width: calc(100% + 12px); height: 100%; overflow: hidden auto; border-radius: var(--radius) 0 0 var(--radius); }
@@ -42,9 +42,10 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
   width: 100cqw; display: grid; gap: var(--gap);
   grid-template: calc(var(--rows) * 0.34) calc(var(--rows) * 0.33) calc(var(--rows) * 0.465) var(--forest) / minmax(0, 1fr) var(--side);
   --forest: calc(var(--side) * 1.75);
-  /* The forest and breathing share the width of the library. */
+  /* The forest is half as wide as the library, and breathing about a square beside it. */
   --half: calc((100cqw - var(--side) - 2 * var(--gap)) / 2);
-  grid-template-areas: 'pond pond' 'hobbies side' 'library side' 'forest next';
+  --breathe: min(var(--half), max(260px, var(--side) * 0.87));
+  grid-template-areas: 'pond pond' 'hobbies side' 'library side' 'forest forest';
 }
 /* In a low window the pond gives way, so the library keeps both its shelves. */
 @media (max-height: 700px) {
@@ -54,14 +55,14 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
 .hobbies-panel { grid-area: hobbies; }
 .library-panel { grid-area: library; }
 .side { grid-area: side; display: flex; flex-direction: column; gap: var(--gap); }
-/* The forest runs on below breathing, which is as high as the square beside it. */
+/* The forest runs on below the two beside it. */
 .forest-panel { grid-area: forest; width: var(--half); }
-.breathe-panel { grid-area: forest; justify-self: end; width: var(--half); height: var(--side); }
+.breathe-panel { grid-area: forest; margin-inline-start: calc(var(--half) + var(--gap)); width: var(--breathe); height: var(--side); }
 /* Water and sleep end where the library does. In a tall window they share what is left. */
 .water-panel { grid-area: water; flex: 1 1 min(max(230px, 50cqh - var(--gap) / 2), var(--side) * 2); }
 .sleep-panel { flex: 1 0 max(225px, var(--side) * 0.66); }
-/* Kept free for the next feature: always exactly square. */
-.next-panel { grid-area: next; height: var(--side); }
+/* Kept free for the next feature, life balance: from breathing to the edge of the page. */
+.next-panel { grid-area: forest; margin-inline-start: calc(var(--half) + var(--breathe) + 2 * var(--gap)); height: var(--side); }
 
 /* A tiling desktop can make the window narrower than the app itself allows: one column. */
 @media (max-width: 700px) {
@@ -72,7 +73,7 @@ main { grid-area: main; min-width: 0; min-height: 0; padding: 0 12px 12px 4px; o
   html:not(.compact) .side { display: contents; }
   html:not(.compact) .sleep-panel { grid-area: sleep; }
   html:not(.compact) .forest-panel { width: auto; }
-  html:not(.compact) .breathe-panel { grid-area: breathe; justify-self: stretch; width: auto; height: auto; }
+  html:not(.compact) .breathe-panel { grid-area: breathe; margin: 0; width: auto; height: auto; }
   /* Give it a row of its own here once there is something in it. */
   html:not(.compact) .next-panel { display: none; }
 }

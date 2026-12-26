@@ -96,7 +96,9 @@ tall=$(((h - 48) * 4 / 10))
 [ "$side" -le "$tall" ] || side=$tall
 [ "$side" -ge 260 ] || side=260
 half=$(((w - 92 - side - 24) / 2))
-click $((x + 80 + half + 12 + half / 2)) $((y + h - 12 - side * 175 / 100 + side / 2))
+breathe=$((side * 87 / 100))
+[ "$breathe" -ge 260 ] || breathe=260
+click $((x + 80 + half + 12 + breathe / 2)) $((y + h - 12 - side * 175 / 100 + side / 2))
 sleep 3
 picture 9-breathing
 if [ "$(uname)" != Darwin ]; then
