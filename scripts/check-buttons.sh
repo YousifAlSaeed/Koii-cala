@@ -105,7 +105,7 @@ picture 9-breathing
 from=$((80 + half + breathe + 24))
 if [ $((w - 12 - from)) -gt 560 ]; then pull=$((w - 12 - 210)); else pull=$((from + (w - 12 - from) / 4)); fi
 click $((x + pull)) $((y + h - 12 - unit * 75 / 100 - 28))
-for i in 1 2 3 4 5 6 7 8; do picture "11-unfolding-$i"; done
+for i in $(seq 10 27); do picture "11-unfolding-$i"; done
 sleep 4
 picture 12-paper
 click $((x + 100)) $((y + h / 2))
