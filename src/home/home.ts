@@ -31,13 +31,14 @@ export const mountHome: Mount = (root) => {
           <div class="side">
             <section class="panel water-panel" aria-label="Water"></section>
             <section class="panel sleep-panel" aria-label="Sleep"></section>
+            <section class="panel breathe-panel" aria-label="Breathe"></section>
+            <div class="panel next-panel" aria-hidden="true"></div>
           </div>
           <section class="panel forest-panel" aria-label="Forest"></section>
-          <section class="panel breathe-panel" aria-label="Breathe"></section>
         </div>
       </div>
     </div>`;
-  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, forestEl, breatheEl] = root.querySelectorAll<HTMLElement>('.panel');
+  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, breatheEl, , forestEl] = root.querySelectorAll<HTMLElement>('.panel');
 
   const look = () => getPondLook(getProgress(getState(), today()));
   const pond = createPond(pondEl, look(), getState().settings.quality);
