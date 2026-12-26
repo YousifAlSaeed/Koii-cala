@@ -90,3 +90,7 @@ Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing
 | `scripts/release.mjs` | Puts a new version on GitHub |
 
 Pond lighting is decided in `src/pond/daylight.ts`, which is where customizable lighting can plug in later. XP and pond growth are in `src/core/progression.ts`. The tree's rules are in `src/core/forest.ts`.
+
+## License
+
+Koi Calendar is under the [MIT license](LICENSE). The Shippori Mincho and Instrument Serif fonts it uses have their own license, the SIL Open Font License.
