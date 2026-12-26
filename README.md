@@ -40,7 +40,7 @@ You only download it once. After that, press **Updates** in the app to get new v
 - **Forest.** A tree that grows at most one step a day, and only when that day's hobbies earn enough XP: 10 at first, then 20, 30 for green leaves and 40 for pink ones. It stands by a small pond, and is full grown after 30 steps, green after 65 and all sakura after 100. Missed days pause it, but it never shrinks. Click the water to feed the koi. Three badges show your level, your streak and your freezes: every 7 days in a row earn a freeze, you can hold 2, and each one saves your streak on a day you miss.
 - **Sleep.** Slide the half circle to the hours you slept, for any day of this week. The goal is 8 hours. The week starts on Sunday, or the day you choose.
 - **Calendar.** A month view for your plans, with reminders. It also shows which days you did your hobbies and reached your water goal.
-- **Window modes.** Normal, pinned to the desktop or always on top, each in full or widget size. Closing the window keeps the app in the tray, where the pond stops drawing.
+- **Window modes.** Normal, pinned to the desktop or always on top, each in full or widget size. Closing the window keeps the app in the tray, where the pond stops drawing. On Hyprland, which places windows itself, there is no title bar and these choices are hidden.
 
 Everything stays on your PC. There is no account, and the app goes online only when you press **Check for updates**, to ask GitHub for the newest version.
 
