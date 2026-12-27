@@ -213,7 +213,10 @@ export function mountVision(root: HTMLElement, onOpen: (open: boolean) => void):
   }
   caption.addEventListener('blur', keepCaption);
   caption.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing) view.close();
+    if (e.key !== 'Enter' || e.isComposing) return;
+    // Closing gives the focus back to the add button, and on Linux the same Enter then pressed it.
+    e.preventDefault();
+    view.close();
   });
   view.addEventListener('close', () => {
     keepCaption();

@@ -159,7 +159,12 @@ if [ "$(uname)" != Darwin ]; then
   xdotool key Return
   sleep 1
   picture 8-three-pictures
-  xdotool key Escape
+  # That Enter once also pressed the add button.
+  if xdotool search --onlyvisible --name '^Select Files$' > /dev/null 2>&1; then
+    echo "FAILED: Enter in the caption opened the window for choosing a file again"
+    exit 1
+  fi
+  echo "ok: Enter in the caption only closes the picture"
   ls -l ~/.local/share/com.yousifalsaeed.koicalendar/pictures
 fi
 # Begin, in the middle of the breathing panel, in the row above. In the low window on a Mac it is out of sight.
