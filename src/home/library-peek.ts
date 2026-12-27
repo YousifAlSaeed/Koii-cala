@@ -1,10 +1,13 @@
-/** Rest the mouse on a book in the shelf: it slides out and turns to its cover, and a card says what it is. */
+/** Rest the mouse on a book in the shelf: it tips out by its top, as if pulled with a finger, and a card says what it is. */
 const REST_MS = 280;
 /** With one book out already, the next one is faster. */
 const NEXT_MS = 110;
-const TURN_MS = 520;
-/** A small book comes closer until its cover can be seen well. */
-const TALL = 170;
+const TIP_MS = 420;
+/** How far it leans out, and how far it turns to the side, in degrees. */
+const LEAN = 24;
+const TURN = 17;
+/** From the spine to the other edge, as a part of its height. Covers have the same shape. */
+const DEPTH = 0.7;
 const EDGE = 8;
 const GAP = 12;
 
@@ -13,92 +16,70 @@ export interface Box extends Size { left: number; top: number }
 
 const within = (n: number, size: number, room: number) => Math.max(EDGE, Math.min(n, room - size - EDGE));
 
-/** Where the open book and its card go: over the gap it left, beside each other, always inside the window. */
-export function placeBook(spine: Box, card: Size, room: Size) {
-  const height = Math.min(Math.max(spine.height, TALL), room.height - 2 * EDGE);
-  // The pages stick out a little past the cover.
-  const width = height * 0.7 * 1.05;
-  const top = within(spine.top + spine.height * 0.65 - height, height, room.height);
-  let left = within(spine.left + (spine.width - width) / 2, width, room.width);
-  const both = width + GAP + card.width;
-  let cardLeft = left + width + GAP;
-  let cardTop = within(top + (height - card.height) / 2, card.height, room.height);
-  if (left + both > room.width - EDGE) {
-    if (left - GAP - card.width >= EDGE) cardLeft = left - GAP - card.width;
-    else if (both <= room.width - 2 * EDGE) {
-      left = room.width - EDGE - both;
-      cardLeft = left + width + GAP;
-    } else {
-      // No room beside it.
-      cardLeft = within(left + (width - card.width) / 2, card.width, room.width);
-      const above = top - GAP - card.height;
-      cardTop = above >= EDGE ? above : within(top + height + GAP, card.height, room.height);
-    }
-  }
-  return { book: { left, top, width, height }, card: { left: cardLeft, top: cardTop } };
+/** Where the card goes: above the book, or beside it when there is no room, and always inside the window. */
+export function placeCard(book: Box, card: Size, room: Size): { left: number; top: number } {
+  const above = book.top - GAP - card.height;
+  if (above >= EDGE) return { left: within(book.left + (book.width - card.width) / 2, card.width, room.width), top: above };
+  const top = within(book.top + (book.height - card.height) / 2, card.height, room.height);
+  const right = book.left + book.width + GAP;
+  const left = book.left - GAP - card.width;
+  // Where neither side has enough room, the one with the most, so it covers as little of the book as it can.
+  const onRight = right + card.width <= room.width - EDGE || (left < EDGE && book.left + book.width / 2 < room.width / 2 + EDGE);
+  return { left: within(onRight ? right : left, card.width, room.width), top };
 }
 
 export interface Peek {
   /** Color and lettering, as on the spine. */
   look: string;
-  cover: string;
   card: string;
 }
 
-function pullOut(spine: HTMLElement, host: HTMLElement, { look, cover, card }: Peek, gone: () => void) {
+function tipOut(spine: HTMLElement, host: HTMLElement, { look, card }: Peek, gone: () => void) {
   const box = document.createElement('div');
   box.className = 'lib-peek';
   // On top of everything, and never in the way of the mouse.
   box.popover = 'manual';
   box.setAttribute('aria-hidden', 'true');
-  box.innerHTML = `<div class="lib-pulled" style="${look}"><span class="lib-spine">${spine.innerHTML}</span><span class="lib-cover">${cover}</span></div><div class="lib-tag">${card}</div>`;
+  box.innerHTML = `<div class="lib-tipped" style="${look}"><i class="lib-side"></i><i class="lib-pages"></i><span class="lib-spine">${spine.innerHTML}</span></div><div class="lib-tag">${card}</div>`;
   const [book, tag] = box.children as unknown as HTMLElement[];
-  const [back, front] = book.children as unknown as HTMLElement[];
+  const [side, pages, front] = book.children as unknown as HTMLElement[];
   host.append(box);
   box.showPopover();
 
-  // It is lifted a little by the mouse already, see .is-out.
   const slot = spine.parentElement!.getBoundingClientRect();
-  const from = { left: slot.left, top: slot.bottom - spine.offsetHeight - 5, width: spine.offsetWidth, height: spine.offsetHeight };
-  const to = placeBook(from, { width: tag.offsetWidth, height: tag.offsetHeight }, { width: innerWidth, height: innerHeight });
-  const small = from.height / to.book.height;
-  book.style.setProperty('--bh', `${to.book.height}px`);
-  book.style.left = `${to.book.left}px`;
-  book.style.top = `${to.book.top}px`;
-  back.style.width = `${from.width / small}px`;
-  back.style.setProperty('--fs', `${parseFloat(getComputedStyle(spine.firstElementChild!).fontSize) / small}px`);
-  tag.style.left = `${to.card.left}px`;
-  tag.style.top = `${to.card.top}px`;
+  const width = spine.offsetWidth;
+  const height = spine.offsetHeight;
+  const depth = height * DEPTH;
+  book.style.cssText += `;left:${slot.left}px;top:${slot.bottom - height}px;width:${width}px;height:${height}px`;
+  // The spine takes its sizes from these.
+  book.style.setProperty('--bh', `${height / parseFloat(book.style.getPropertyValue('--h'))}px`);
+  book.style.setProperty('--fs', getComputedStyle(spine.firstElementChild!).fontSize);
+  pages.style.height = `${depth}px`;
+  side.style.width = `${depth}px`;
+  // Only what is in front of the other books: nothing at the bottom, the most at the top.
+  const lean = (LEAN * Math.PI) / 180;
+  side.style.clipPath = `polygon(0 0, ${(Math.tan(lean) / DEPTH) * 100}% 0, 0 100%)`;
+  const tall = height * (Math.cos(lean) + DEPTH * Math.sin(lean)) * 1.06;
+  const at = placeCard({ left: slot.left, top: slot.bottom - tall, width: width + height * 0.16, height: tall }, { width: tag.offsetWidth, height: tag.offsetHeight }, { width: innerWidth, height: innerHeight });
+  tag.style.left = `${at.left}px`;
+  tag.style.top = `${at.top}px`;
   spine.classList.add('is-out');
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const move = (el: HTMLElement, frames: Keyframe[], delay = 0) =>
-    el.animate(frames, { delay: calm ? 0 : delay, duration: calm ? 0 : TURN_MS - delay, fill: 'both' });
-  const x = from.left + from.width - to.book.left;
-  const y = from.top + from.height - to.book.top - to.book.height;
-  // Out of the shelf first, then the spine turns away and the cover comes round.
-  const slide = move(book, [
-    { transform: `translate(${x}px, ${y}px) scale(${small})`, easing: 'cubic-bezier(0.3, 0, 0.4, 1)' },
-    { transform: `translate(${x}px, ${y * 0.3}px) scale(${small + (1 - small) * 0.4})`, offset: 0.4, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
-    { transform: 'translate(0, 0) scale(1)' },
-  ]);
+    el.animate(frames, { delay: calm ? 0 : delay, duration: calm ? 0 : TIP_MS - delay, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)', fill: 'both' });
+  // The three sides of the book turn around the same point, the middle of its foot. The mouse has lifted it a little already, see .is-out.
+  const tip = (el: HTMLElement, place: string) =>
+    move(el, [
+      { transform: `perspective(${height * 6}px) translate3d(0, -5px, 0) rotateY(0deg) rotateX(0deg) ${place}` },
+      { transform: `perspective(${height * 6}px) translate3d(0, 0, ${height * 0.12}px) rotateY(${-TURN}deg) rotateX(${-LEAN}deg) ${place}` },
+    ]);
+  const main = tip(front, '');
   const moves = [
-    slide,
-    move(back, [
-      { transform: 'scaleX(1)' },
-      { transform: 'scaleX(1)', offset: 0.36 },
-      { transform: 'scaleX(0.7)', offset: 0.6 },
-      { transform: 'scaleX(0)', offset: 0.92 },
-      { transform: 'scaleX(0)' },
-    ]),
-    move(front, [
-      { transform: 'scaleX(0)', filter: 'brightness(0.55)' },
-      { transform: 'scaleX(0)', filter: 'brightness(0.55)', offset: 0.36 },
-      { transform: 'scaleX(0.7)', filter: 'brightness(0.8)', offset: 0.6 },
-      { transform: 'scaleX(1)', filter: 'brightness(1)', offset: 0.92 },
-      { transform: 'scaleX(1)', filter: 'brightness(1)' },
-    ]),
-    move(tag, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], TURN_MS * 0.55),
+    main,
+    tip(pages, `translateY(${-height}px) rotateX(90deg)`),
+    tip(side, `translateX(${width / 2}px) rotateY(90deg)`),
+    move(tag, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], TIP_MS * 0.35),
   ];
 
   const drop = () => {
@@ -111,9 +92,9 @@ function pullOut(spine: HTMLElement, host: HTMLElement, { look, cover, card }: P
     /** Back into its place, the same way. */
     putBack() {
       if (calm) return drop();
-      slide.onfinish = drop;
+      main.onfinish = drop;
       for (const each of moves) {
-        each.updatePlaybackRate(-1.7);
+        each.updatePlaybackRate(-1.5);
         each.play();
       }
     },
@@ -122,12 +103,13 @@ function pullOut(spine: HTMLElement, host: HTMLElement, { look, cover, card }: P
 
 /** `peek` says what to show for a book, or nothing while the mouse should be left alone. */
 export function watchSpines(shelves: HTMLElement[], host: HTMLElement, peek: (id: string) => Peek | undefined) {
-  /** The spine under the mouse. */
+  /** Where the mouse is, while it is on the shelves, and the spine under it. */
+  let mouse: { x: number; y: number } | undefined;
   let over: HTMLElement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let out: ReturnType<typeof pullOut> | undefined;
+  let out: ReturnType<typeof tipOut> | undefined;
   /** With the books on their way back. */
-  const all = new Set<ReturnType<typeof pullOut>>();
+  const all = new Set<ReturnType<typeof tipOut>>();
 
   const back = () => {
     clearTimeout(timer);
@@ -142,47 +124,56 @@ export function watchSpines(shelves: HTMLElement[], host: HTMLElement, peek: (id
   function rest(spine: HTMLElement) {
     const wait = out ? NEXT_MS : REST_MS;
     back();
-    const pull = () => {
+    const tip = () => {
       // Still on its way back from the last time.
-      if (spine.classList.contains('is-out')) return void (timer = setTimeout(pull, 60));
+      if (spine.classList.contains('is-out')) return void (timer = setTimeout(tip, 60));
       const what = spine.isConnected && peek(spine.dataset.book!);
       if (!what) return;
-      const pulled = pullOut(spine, host, what, () => all.delete(pulled));
-      all.add((out = pulled));
+      const tipped = tipOut(spine, host, what, () => all.delete(tipped));
+      all.add((out = tipped));
     };
-    timer = setTimeout(pull, wait);
+    timer = setTimeout(tip, wait);
   }
 
-  const spineOf = (e: Event) => (e.target as Element).closest?.<HTMLElement>('.lib-spine') ?? undefined;
+  const spineOf = (el: EventTarget | null) => (el as Element | null)?.closest?.<HTMLElement>('.lib-spine') ?? undefined;
   const onOver = (e: PointerEvent) => {
     // A finger has no way to rest on a book. A tap opens it.
     if (e.pointerType === 'touch') return;
-    const spine = spineOf(e);
+    mouse = { x: e.clientX, y: e.clientY };
+    const spine = spineOf(e.target);
     if (spine === over) return;
     over = spine;
     if (spine) rest(spine);
     else back();
   };
   const onLeave = () => {
-    over = undefined;
+    mouse = over = undefined;
     back();
   };
   // The Tab key too, but not when the page itself moves the focus.
   const onKeyUp = (e: KeyboardEvent) => {
-    const spine = e.key === 'Tab' && spineOf(e);
+    const spine = e.key === 'Tab' && spineOf(e.target);
     if (spine) rest(spine);
   };
   for (const shelf of shelves) {
     shelf.addEventListener('pointerover', onOver);
+    shelf.addEventListener('pointermove', onOver);
     shelf.addEventListener('pointerleave', onLeave);
     shelf.addEventListener('click', back);
     shelf.addEventListener('focusout', back);
     shelf.addEventListener('keyup', onKeyUp);
   }
   const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && back();
+  // The books move under a mouse that stands still. Once they stop, the one that is there now tips out.
   const onScroll = () => {
-    over = undefined;
     drop();
+    if (!mouse) return;
+    const { x, y } = mouse;
+    timer = setTimeout(() => {
+      const spine = spineOf(document.elementFromPoint(x, y));
+      over = spine && shelves.some((shelf) => shelf.contains(spine)) ? spine : undefined;
+      if (over) rest(over);
+    }, 120);
   };
   document.addEventListener('keydown', onKeyDown);
   addEventListener('scroll', onScroll, true);

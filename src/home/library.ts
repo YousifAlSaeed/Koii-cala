@@ -42,9 +42,6 @@ function look(book: Book): string {
   return `--c:${color};--ink:${ink};--h:${(0.86 + seed * 0.14).toFixed(3)};--w:${width.toFixed(3)}`;
 }
 
-const faceHtml = (book: Book) =>
-  `<span class="lib-face">${COVERS[Math.floor(bookSeed(book.id) * COVERS.length)]}<span class="lib-face-text"><b dir="auto">${esc(book.title)}</b><i dir="auto">${esc(book.author)}</i></span></span>`;
-
 const coverHtml = (book: Book) => {
   const title = esc(book.title);
   const mark = 16 + (62 * book.page) / book.pages;
@@ -52,7 +49,7 @@ const coverHtml = (book: Book) => {
     <li class="lib-now">
       <button type="button" data-book="${book.id}" aria-label="${title}, page ${book.page} of ${book.pages}" title="Update your page">
         <span class="lib-cover" style="${look(book)}">
-          ${faceHtml(book)}
+          <span class="lib-face">${COVERS[Math.floor(bookSeed(book.id) * COVERS.length)]}<span class="lib-face-text"><b dir="auto">${title}</b><i dir="auto">${esc(book.author)}</i></span></span>
           <span class="lib-ribbon" style="height:${mark}%"></span>
         </span>
         <span class="lib-info"><b dir="auto">${title}</b><span>Page ${book.page} of ${book.pages}</span></span>
@@ -62,7 +59,7 @@ const coverHtml = (book: Book) => {
 
 const finishedDay = (book: Book) => book.finishedOn && fromKey(book.finishedOn).toLocaleDateString(undefined, { dateStyle: 'long' });
 
-/** Beside a book that is pulled out of the shelf. */
+/** With a book that is tipped out of the shelf. */
 const tagHtml = (book: Book) => {
   const day = finishedDay(book);
   return `<b dir="auto">${esc(book.title)}</b>${book.author ? `<span dir="auto">${esc(book.author)}</span>` : ''}<p>${plural(book.pages, 'page')}</p><p>${day ? `Finished on ${day}` : 'Up next'}</p>`;
@@ -317,7 +314,7 @@ export function mountLibrary(root: HTMLElement, onOpen: (open: boolean) => void)
   const spines = watchSpines([small, page], home, (id) => {
     const book = getState().books.find((b) => b.id === id);
     // The little window says it all already.
-    return book && !card.matches(':popover-open') ? { look: look(book), cover: faceHtml(book), card: tagHtml(book) } : undefined;
+    return book && !card.matches(':popover-open') ? { look: look(book), card: tagHtml(book) } : undefined;
   });
 
   let shown: Book | undefined;

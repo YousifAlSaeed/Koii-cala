@@ -1,34 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { placeBook } from '../src/home/library-peek';
+import { placeCard } from '../src/home/library-peek';
 
 const card = { width: 200, height: 100 };
-const spine = (left: number, top = 500, height = 120) => ({ left, top, width: 26, height });
+const book = (left: number, top: number) => ({ left, top, width: 50, height: 140 });
 
-describe('a book pulled out of the shelf', () => {
-  it('stands over the gap it left, with its card on the right', () => {
-    const { book, card: at } = placeBook(spine(400), card, { width: 1200, height: 860 });
-    expect(book.height).toBe(170);
-    expect(book.left + book.width / 2).toBeCloseTo(413);
-    expect(book.top + book.height).toBeCloseTo(578);
-    expect(at.left).toBeCloseTo(book.left + book.width + 12);
+describe('the card of a book tipped out of the shelf', () => {
+  it('is above the book, over its middle', () => {
+    expect(placeCard(book(400, 500), card, { width: 1200, height: 860 })).toEqual({ left: 325, top: 388 });
+    expect(placeCard(book(20, 500), card, { width: 1200, height: 860 })).toEqual({ left: 8, top: 388 });
   });
 
-  it('puts the card on the left at the end of the window', () => {
-    const { book, card: at } = placeBook(spine(1100), card, { width: 1200, height: 860 });
-    expect(at.left).toBeCloseTo(book.left - 212);
+  it('is beside the book when there is no room above', () => {
+    const room = { width: 1200, height: 300 };
+    expect(placeCard(book(400, 90), card, room)).toEqual({ left: 462, top: 110 });
+    expect(placeCard(book(1100, 90), card, room)).toEqual({ left: 888, top: 110 });
   });
 
-  it('stays inside windows of any shape, with the card beside or above the book', () => {
-    for (const width of [340, 420, 700, 1920])
+  it('stays inside windows of any shape', () => {
+    for (const width of [260, 340, 700, 1920])
       for (const height of [300, 500, 1080])
-        for (const left of [0, width / 2, width - 30])
-          for (const top of [-60, height / 2, height - 60])
-            for (const tall of [60, 200, 420]) {
-              const { book, card: at } = placeBook(spine(left, top, tall), { width: Math.min(230, width * 0.52), height: 110 }, { width, height });
-              for (const [start, size, room] of [[book.left, book.width, width], [book.top, book.height, height], [at.left, Math.min(230, width * 0.52), width], [at.top, 110, height]]) {
-                expect(start).toBeGreaterThanOrEqual(8);
-                if (size <= room - 16) expect(start + size).toBeLessThanOrEqual(room - 8 + 0.01);
-              }
-            }
+        for (const left of [-20, 0, width / 2, width - 30])
+          for (const top of [-60, 20, height / 2, height - 60]) {
+            const at = placeCard(book(left, top), { width: width * 0.52, height: 110 }, { width, height });
+            expect(at.left).toBeGreaterThanOrEqual(8);
+            expect(at.top).toBeGreaterThanOrEqual(8);
+            expect(at.left + width * 0.52).toBeLessThanOrEqual(width - 8);
+            expect(at.top + 110).toBeLessThanOrEqual(height - 8);
+          }
   });
 });
