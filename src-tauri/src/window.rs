@@ -190,13 +190,22 @@ fn place(app: &AppHandle, window: &WebviewWindow, compact: bool) -> tauri::Resul
     #[cfg(target_os = "macos")]
     let place = not_filling(place, area);
 
-    window.set_min_size(Some(LogicalSize::new(
+    let min = LogicalSize::new(
         min.0.min(area.width as f64 / area.scale),
         min.1.min(area.height as f64 / area.scale),
-    )))?;
+    );
+    // Linux handles each of these on its own. With the larger minimum first, the widget would grow to just
+    // that, and sometimes stay there.
+    let min_last = cfg!(target_os = "linux") && !compact;
+    if !min_last {
+        window.set_min_size(Some(min))?;
+    }
     // Position first: moving to a screen with other scaling resizes the window.
     move_to(window, place)?;
     window.set_size(LogicalSize::new(place.width, place.height))?;
+    if min_last {
+        window.set_min_size(Some(min))?;
+    }
     // A Mac window keeps its bottom edge in place when resized, so its top has moved.
     #[cfg(target_os = "macos")]
     move_to(window, place)?;

@@ -63,6 +63,26 @@ echo "starts at ${width}x$height"
 press 147 18; expect 1-widget 400 460
 press 63 15; expect 2-full-again "$width" "$height"
 
+# On Linux the window once came back too small, but only now and then. So there and back, many times.
+if [ "$(uname)" != Darwin ]; then
+  reach() {
+    local w=0 h=0
+    for _ in $(seq 30); do
+      read -r _ _ w h < <(bounds || echo 0 0 0 0) || true
+      if near "$w" "$1" && near "$h" "$2"; then sleep 0.3; read -r _ _ w h < <(bounds); near "$w" "$1" && near "$h" "$2" && return; fi
+      sleep 0.1
+    done
+    picture 2-wrong-size
+    echo "FAILED: ${w}x$h, not $1x$2, on round $3"
+    exit 1
+  }
+  for round in $(seq 30); do
+    press 147 18; reach 400 460 "$round"
+    press 63 15; reach "$width" "$height" "$round"
+  done
+  echo "ok: 30 times to the widget and back"
+fi
+
 press 63 18
 sleep 2
 read -r _ _ big_width big_height < <(bounds)

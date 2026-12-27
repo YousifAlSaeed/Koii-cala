@@ -82,7 +82,7 @@ jobs:
           cat > press.sh <<'SH'
           openbox &
           koi-calendar > shots/app.log 2>&1 &
-          timeout 180 bash scripts/check-buttons.sh shots
+          timeout 300 bash scripts/check-buttons.sh shots
           SH
           bash scripts/sample-stars.sh
           dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -e press.sh
