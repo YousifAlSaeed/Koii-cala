@@ -1,0 +1,49 @@
+/* Goals: a paper note, taped to the same wall as the pictures of the vision board. */
+.goals {
+  /* What the wall, the edge of the paper and its title leave for each goal. */
+  --row: calc((100cqh - 92px) / 3); --size: clamp(14px, 6.6cqmin, 31px);
+  height: 100%; padding: 20px 18px 16px; background: radial-gradient(80% 65% at 50% 0, rgb(255 214 150 / 0.2), transparent), linear-gradient(#26384a, #1a2632);
+}
+.goals-note {
+  position: relative; height: 100%; display: flex; flex-direction: column; padding: 14px 16px 8px; border-radius: 2px;
+  background: linear-gradient(170deg, #fbf5e7, #f3e9d3); color: #2f2a33; box-shadow: 0 8px 20px rgb(0 0 0 / 0.42); transform: rotate(-1.2deg);
+}
+/* A piece of paper tape. */
+.goals-note::before { content: ''; position: absolute; top: -9px; left: 50%; width: min(34%, 92px); height: 18px; translate: -50%; rotate: 2deg; background: #dd8f9f; opacity: 0.9; }
+.goals-head { flex: none; height: 32px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; white-space: nowrap; }
+.goals h2 { font: 400 25px/32px 'Instrument Serif', Georgia, serif; }
+.goals-head span { color: #6b5c55; font-size: 13px; font-variant-numeric: tabular-nums; }
+.goal { height: var(--row); display: flex; align-items: center; gap: min(12px, 3cqw); }
+.goal + .goal { border-top: 1px solid #dccdb0; }
+
+/* A hidden copy of the text makes the field as high as it needs to be. */
+.goal-text { --letters: var(--size); --lines: 3; flex: 1; min-width: 0; max-height: min(var(--letters) * 1.16 * var(--lines) + 8px, var(--row) - 2px); display: grid; margin-inline-start: -6px; border-radius: 6px; overflow: hidden; transition: background 0.15s; }
+.goal-text.is-long { --letters: max(13px, var(--size) * 0.8); }
+.goal-text::after, .goal-text textarea { grid-area: 1 / 1; min-width: 0; padding: 4px 6px; font: 400 var(--letters)/1.16 'Instrument Serif', Georgia, serif; overflow-wrap: anywhere; white-space: pre-wrap; }
+.goal-text::after { content: attr(data-text) ' '; visibility: hidden; }
+.goal-text textarea { display: block; width: 100%; height: 100%; margin: 0; border: 0; outline: none; resize: none; background: none; color: inherit; overflow: hidden auto; scrollbar-width: none; text-decoration-line: line-through; text-decoration-thickness: max(1px, 0.07em); text-decoration-color: transparent; transition: text-decoration-color 0.3s; }
+.goal-text textarea::placeholder { color: #75665f; opacity: 1; }
+.is-done textarea { text-decoration-color: #c8553d; }
+.goal-text:hover { background: rgb(120 90 50 / 0.08); }
+.goal-text:focus-within { background: rgb(120 90 50 / 0.1); box-shadow: inset 0 0 0 1.5px #a08a6c; }
+
+.goal-check {
+  appearance: none; flex: none; width: clamp(24px, 8.5cqmin, 36px); aspect-ratio: 1; margin: 0; border: 2px solid #8a7a68; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; transition: background 0.2s, border-color 0.2s;
+}
+.goal-check::before { content: ''; width: 46%; height: 24%; margin-top: -12%; border: solid #2f2519; border-width: 0 0 2.5px 2.5px; rotate: -45deg; scale: 0; transition: scale 0.25s var(--ease); }
+.goal-check:hover { border-color: #5f5143; background: rgb(120 90 50 / 0.12); }
+.goal-check:focus-visible { outline-color: #2f2a33; }
+.goal-check:checked { border-color: #e9a94f; background: #e9a94f; }
+.goal-check:checked::before { scale: 1; }
+.goal-check:disabled { opacity: 0.45; border-color: #8a7a68; background: none; cursor: default; }
+
+@container (max-width: 270px) or (max-height: 270px) {
+  .goals { --row: calc((100cqh - 60px) / 3); padding: 14px 11px 10px; }
+  .goals-note { padding: 8px 11px 2px; }
+  .goals-note::before { top: -6px; height: 13px; }
+  .goals-head { height: 26px; }
+  .goals h2 { font-size: 21px; line-height: 26px; }
+}
+/* Just enough room for a long goal. */
+@container (max-width: 270px) { .goal-text::after, .goal-text textarea { padding-block: 0; line-height: 1.1; } }

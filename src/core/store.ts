@@ -32,6 +32,8 @@ export function defaultState(): AppState {
     startedOn: today(),
     goodThings: [],
     goodYears: [],
+    goals: [],
+    pictures: [],
   };
 }
 

@@ -7,12 +7,14 @@ import { createPond } from '../pond/pond';
 import { mountBreathe } from './breathe';
 import { mountConsistency } from './consistency';
 import { mountForest } from './forest';
+import { mountGoals } from './goals';
 import { mountGood } from './good';
 import { mountGreeting } from './greeting';
 import { mountHobbies } from './hobbies';
 import { mountLibrary } from './library';
 import { mountSleep } from './sleep';
 import { mountStats } from './stats';
+import { mountVision } from './vision';
 import { mountWater } from './water';
 
 let visible = true;
@@ -38,10 +40,16 @@ export const mountHome: Mount = (root) => {
           <section class="panel breathe-panel" aria-label="Breathe"></section>
           <section class="panel good-panel" aria-label="Good things"></section>
           <section class="panel consistency-panel" aria-label="Consistency"></section>
+          <!-- Three equal squares. The last one is still empty. -->
+          <div class="trio">
+            <section class="panel" aria-label="Goals"></section>
+            <section class="panel" aria-label="Vision board"></section>
+            <section class="panel"></section>
+          </div>
         </div>
       </div>
     </div>`;
-  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, forestEl, breatheEl, goodEl, consistencyEl] = root.querySelectorAll<HTMLElement>('.panel');
+  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, forestEl, breatheEl, goodEl, consistencyEl, goalsEl, visionEl] = root.querySelectorAll<HTMLElement>('.panel');
 
   const look = () => getPondLook(getProgress(getState(), today()));
   const pond = createPond(pondEl, look(), getState().settings.quality);
@@ -70,6 +78,8 @@ export const mountHome: Mount = (root) => {
     mountLibrary(libraryEl, cover('library')),
     mountGood(goodEl, cover('paper')),
     mountConsistency(consistencyEl),
+    mountGoals(goalsEl),
+    mountVision(visionEl, cover('picture')),
     subscribe((s) => {
       pond.setLook(look());
       pond.setQuality(s.settings.quality);

@@ -10,6 +10,8 @@ import './styles/sleep.css';
 import './styles/breathe.css';
 import './styles/good.css';
 import './styles/consistency.css';
+import './styles/goals.css';
+import './styles/vision.css';
 import './styles/library.css';
 import './styles/calendar.css';
 import './styles/settings.css';

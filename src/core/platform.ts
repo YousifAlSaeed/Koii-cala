@@ -42,6 +42,11 @@ export interface Platform {
   installUpdate(onProgress: (percent: number) => void): Promise<void>;
   /** Keeps a year of good things where the user can find it, and says where that is. */
   saveYear(year: number, pdf: Uint8Array): Promise<string>;
+  /** Keeps a picture of the vision board, as a JPEG, beside the saved state. */
+  savePicture(id: string, jpeg: Uint8Array): Promise<void>;
+  /** Null when its file is gone. */
+  loadPicture(id: string): Promise<Uint8Array | null>;
+  removePicture(id: string): Promise<void>;
   /** Ends the app. Save first. */
   quit(): Promise<void>;
 }
@@ -51,6 +56,23 @@ const agent = globalThis.navigator?.userAgent ?? ''; // the tests have no browse
 export const os = /Windows/.test(agent) ? 'windows' : /Mac/.test(agent) ? 'mac' : 'linux';
 
 const KEY = 'koi-calendar';
+
+/** The browser's own store for pictures. The one for the state is too small for them. */
+async function pictures<T>(mode: IDBTransactionMode, ask: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const done = <R>(request: IDBRequest<R>) =>
+    new Promise<R>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  const opening = indexedDB.open(KEY, 1);
+  opening.onupgradeneeded = () => opening.result.createObjectStore('pictures');
+  const db = await done(opening);
+  try {
+    return await done(ask(db.transaction('pictures', mode).objectStore('pictures')));
+  } finally {
+    db.close();
+  }
+}
 
 const browser: Platform = {
   isDesktop: false,
@@ -83,6 +105,9 @@ const browser: Platform = {
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
     return link.download;
   },
+  savePicture: async (id, jpeg) => void (await pictures('readwrite', (store) => store.put(jpeg, id))),
+  loadPicture: async (id) => (await pictures<Uint8Array | undefined>('readonly', (store) => store.get(id))) ?? null,
+  removePicture: (id) => pictures('readwrite', (store) => store.delete(id)),
   quit: async () => {},
 };
 
@@ -126,6 +151,12 @@ const desktop: Platform = {
   checkUpdate: () => invoke('check_update'),
   installUpdate: (onProgress) => invoke('install_update', { progress: new Channel<number>(onProgress) }),
   saveYear: (year, pdf) => invoke('save_year', { year, pdf }),
+  savePicture: (id, jpeg) => invoke('save_picture', { id, jpeg }),
+  loadPicture: async (id) => {
+    const jpeg = new Uint8Array(await invoke<ArrayBuffer>('load_picture', { id }));
+    return jpeg.length ? jpeg : null;
+  },
+  removePicture: (id) => invoke('remove_picture', { id }),
   quit: () => invoke('quit'),
 };
 

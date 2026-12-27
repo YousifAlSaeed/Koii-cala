@@ -6,13 +6,15 @@ use std::{
 };
 
 use serde::de::IgnoredAny;
-use tauri::{AppHandle, Manager};
+use tauri::{ipc::Response, AppHandle, Manager};
 
 const STATE: &str = "state.json";
 const BACKUP: &str = "state.backup.json";
 const DAMAGED: &str = "state.damaged.json";
 /// In the user's documents or downloads.
 const FOLDER: &str = "Koi Calendar";
+/// The vision board's, beside the save file.
+const PICTURES: &str = "pictures";
 
 static WRITING: Mutex<()> = Mutex::new(());
 
@@ -58,6 +60,46 @@ fn save_pdf(
         }
     }
     Err(problem)
+}
+
+#[tauri::command(async)]
+pub fn save_picture(app: AppHandle, id: String, jpeg: Vec<u8>) -> Result<(), String> {
+    let path = picture_path(&data_dir(&app)?, &id)?;
+    fs::create_dir_all(path.parent().unwrap())
+        .and_then(|_| write_atomic(&path, jpeg))
+        .map_err(|e| format!("{} could not be saved: {e}", path.display()))
+}
+
+/// Empty when there is no such picture.
+#[tauri::command(async)]
+pub fn load_picture(app: AppHandle, id: String) -> Result<Response, String> {
+    let path = picture_path(&data_dir(&app)?, &id)?;
+    match fs::read(&path) {
+        Err(e) if e.kind() != ErrorKind::NotFound => {
+            Err(format!("{} could not be read: {e}", path.display()))
+        }
+        jpeg => Ok(Response::new(jpeg.unwrap_or_default())),
+    }
+}
+
+#[tauri::command(async)]
+pub fn remove_picture(app: AppHandle, id: String) -> Result<(), String> {
+    let path = picture_path(&data_dir(&app)?, &id)?;
+    match fs::remove_file(&path) {
+        Err(e) if e.kind() != ErrorKind::NotFound => {
+            Err(format!("{} could not be removed: {e}", path.display()))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// An id is only letters, digits and dashes, so it can never lead out of the folder.
+fn picture_path(dir: &Path, id: &str) -> Result<PathBuf, String> {
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == '-';
+    if id.is_empty() || !id.chars().all(plain) {
+        return Err(format!("{id:?} is not the name of a picture"));
+    }
+    Ok(dir.join(PICTURES).join(format!("{id}.jpg")))
 }
 
 /// None only when nothing was ever saved. A file that cannot be read is an error,
@@ -152,6 +194,17 @@ mod tests {
         assert_eq!(fs::read(path).unwrap(), b"%PDF");
         assert!(save_pdf([blocked.join("inside")], 2026, b"%PDF").is_err());
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn pictures_stay_in_their_folder() {
+        let dir = Path::new("data");
+        let id = "652e290b-de60-41d8-9cda-5c0714c257bd";
+        let path = dir.join("pictures").join(format!("{id}.jpg"));
+        assert_eq!(picture_path(dir, id), Ok(path));
+        for bad in ["", "..", "../state", "a/b", "a\\b", "C:a", "a.b"] {
+            assert!(picture_path(dir, bad).is_err(), "{bad:?}");
+        }
     }
 
     #[test]

@@ -67,6 +67,26 @@ export interface GoodThing {
   color: number;
 }
 
+/** One of up to three goals for the year. */
+export interface Goal {
+  id: string;
+  text: string;
+  /** Which of the three places it stands in, from 0 to 2. */
+  place: number;
+  createdOn: DateKey;
+  /** Only on goals that are reached. */
+  doneOn?: DateKey;
+}
+
+/** A picture on the vision board. The picture itself is a file of its own, see savePicture in platform.ts. */
+export interface Picture {
+  id: string;
+  /** Can be empty. */
+  caption: string;
+  /** Its width for each unit of height. */
+  ratio: number;
+}
+
 export interface CalEvent {
   id: string;
   title: string;
@@ -98,6 +118,10 @@ export interface AppState {
   goodThings: GoodThing[];
   /** Years of good things that were saved as a PDF. */
   goodYears: number[];
+  /** Also those reached in earlier years, which no longer show. */
+  goals: Goal[];
+  /** In the order they were pinned up. */
+  pictures: Picture[];
 }
 
 /** Everything the pond renderer needs to know. Derived in core/progression.ts. */

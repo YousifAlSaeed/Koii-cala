@@ -42,12 +42,14 @@ You only download it once. After that, press **Updates** in the app to get new v
 - **Sleep.** Drag the moon along its arc to the hours you slept, for any day of this week. The goal is 8 hours. The week starts on Sunday, or the day you choose.
 - **Breathe.** Press Begin and breathe with the flower: 4 seconds in, 6 seconds out, for 1, 3, 5 or 10 minutes.
 - **Good things.** Write down something good, and it is folded into a paper star with the day on it. Every month has its own jar on the shelf. Pull a star out later and watch it unfold. When a year ends, its stars are saved as a PDF in the `Koi Calendar` folder of your Documents, or of your Downloads if your computer keeps the app out of Documents.
+- **Goals.** Up to three goals for the year, on a note taped to the wall. Tick one off and a red line goes through it. In a new year the goals you reached make room for new ones, and the others stay.
+- **Vision board.** Up to nine of your own pictures, taped up a little askew. Click one to see it large and to write its caption.
 - **Calendar.** A month view for your plans, with reminders. It also shows which days you did your hobbies and reached your water goal.
 - **Window modes.** Normal, pinned to the desktop or always on top, each in full or widget size. Closing the window keeps the app in the tray, where the pond stops drawing. On Hyprland, which places windows itself, there is no title bar and these choices are hidden.
 
 Everything stays on your PC. There is no account, and the app goes online only when you press **Check for updates**, to ask GitHub for the newest version.
 
-Your data is in the folder `com.yousifalsaeed.koicalendar`, with a backup of the previous save beside it. That folder is in `%APPDATA%` on Windows, `~/Library/Application Support` on a Mac and `~/.local/share` on Linux.
+Your data is in the folder `com.yousifalsaeed.koicalendar`, with a backup of the previous save beside it. Smaller copies of the pictures on your vision board are in its `pictures` folder. That folder is in `%APPDATA%` on Windows, `~/Library/Application Support` on a Mac and `~/.local/share` on Linux.
 
 ## Build it
 
@@ -83,7 +85,7 @@ Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing
 | Folder | Contents |
 | --- | --- |
 | `src/pond` | Water, koi, plants and daylight |
-| `src/home` | Hobbies, library, water, forest, sleep, breathing, good things and consistency panels |
+| `src/home` | Hobbies, library, water, forest, sleep, breathing, good things, consistency, goals and vision board panels |
 | `src/calendar`, `src/settings` | The other two screens |
 | `src/core` | Saved data, XP rules, reminders and the link to the desktop |
 | `src/updates` | What's new and the update window |
