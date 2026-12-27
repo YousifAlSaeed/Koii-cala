@@ -190,41 +190,56 @@ fn place(app: &AppHandle, window: &WebviewWindow, compact: bool) -> tauri::Resul
     #[cfg(target_os = "macos")]
     let place = not_filling(place, area);
 
-    let min = LogicalSize::new(
+    window.set_min_size(Some(LogicalSize::new(
         min.0.min(area.width as f64 / area.scale),
         min.1.min(area.height as f64 / area.scale),
-    );
-    // Linux handles each of these on its own. With the larger minimum first, the widget would grow to just
-    // that, and sometimes stay there.
-    let min_last = cfg!(target_os = "linux") && !compact;
-    if !min_last {
-        window.set_min_size(Some(min))?;
-    }
+    )))?;
     // Position first: moving to a screen with other scaling resizes the window.
     move_to(window, place)?;
     window.set_size(LogicalSize::new(place.width, place.height))?;
-    if min_last {
-        window.set_min_size(Some(min))?;
-    }
     // A Mac window keeps its bottom edge in place when resized, so its top has moved.
     #[cfg(target_os = "macos")]
     move_to(window, place)?;
     window.set_maximizable(!compact)?;
-    if !compact && places.maximized {
-        // Linux would maximize before it resizes, and forget the normal size.
-        #[cfg(target_os = "linux")]
-        if window.is_visible()? {
-            let app = app.clone();
-            later(window, move |window| {
-                if mode(&app).is_some_and(|m| !m.compact) {
-                    let _ = window.maximize();
-                }
-            });
-            return Ok(());
-        }
+    let maximize = !compact && places.maximized;
+    #[cfg(target_os = "linux")]
+    if window.is_visible()? {
+        settle(app, window, place, compact, maximize);
+        return Ok(());
+    }
+    if maximize {
         window.maximize()?;
     }
     Ok(())
+}
+
+/// GTK can take the answer to the move for the answer to the new size, and then asks for the old size again.
+/// So look once it has settled, and ask again. A window manager that wants another size gets its way.
+/// Maximizing comes last, or Linux would do that before it resizes, and forget the normal size.
+#[cfg(target_os = "linux")]
+fn settle(app: &AppHandle, window: &WebviewWindow, place: Place, compact: bool, maximize: bool) {
+    let app = app.clone();
+    later(window, move |window| {
+        for _ in 0..3 {
+            // Switched again, or maximized by hand, in the meantime.
+            if mode(&app).map(|m| m.compact) != Some(compact)
+                || window.is_maximized().unwrap_or(true)
+            {
+                return;
+            }
+            let Ok(now) = current_place(&window) else {
+                return;
+            };
+            if (now.width - place.width).abs() < 2.0 && (now.height - place.height).abs() < 2.0 {
+                break;
+            }
+            let _ = window.set_size(LogicalSize::new(place.width, place.height));
+            thread::sleep(Duration::from_millis(150));
+        }
+        if maximize {
+            let _ = window.maximize();
+        }
+    });
 }
 
 /// Linux only queues what a window is told. This waits until that has reached the screen.
