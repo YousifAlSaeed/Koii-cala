@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Used by build.yml before the app opens for the first time: a few good things, one of them from last year,
-# so the app has a year to save as a PDF. And a year of hobbies, for the squares.
+# so the app has a year to save as a PDF. And a year of hobbies, for the lanterns, and some books.
 set -euo pipefail
 if [ "$(uname)" = Darwin ]; then dir=~/Library/'Application Support'/com.yousifalsaeed.koicalendar; else dir=~/.local/share/com.yousifalsaeed.koicalendar; fi
 last=$(($(date +%Y) - 1))
@@ -12,8 +12,11 @@ today = datetime.date.today()
 log = {str(today - datetime.timedelta(n)): ids[: n * n % 11 % 4] for n in range(300)}
 log = {day: done for day, done in log.items() if done}
 log[str(today)] = ids
+shelf = [("Quiet", "Susan Cain", 333), ("The Unlikely Pilgrimage of Harold Fry and Other Very Long Walks", "Rachel Joyce", 368), ("رجال في الشمس", "غسان كنفاني", 112), ("Circe", "Madeline Miller", 393), ("Deep Work", "Cal Newport", 296)]
+books = [{"id": f"b{n}", "title": t, "author": a, "pages": p, "page": p, "color": n + 1, "shelf": "finished", "finishedOn": str(today - datetime.timedelta(n))} for n, (t, a, p) in enumerate(shelf)]
+books.append({"id": "now", "title": "Four Thousand Weeks", "author": "Oliver Burkeman", "pages": 288, "page": 74, "color": 0, "shelf": "reading"})
 hobbies = [{"id": i, "name": i.title(), "createdOn": str(today - datetime.timedelta(300)), "archived": False} for i in ids]
-print(json.dumps({"hobbies": hobbies, "hobbyLog": log, "hobbyDue": {day: 3 for day in log}})[1:-1])
+print(json.dumps({"hobbies": hobbies, "hobbyLog": log, "hobbyDue": {day: 3 for day in log}, "books": books})[1:-1])
 PY
 )
 mkdir -p "$dir"

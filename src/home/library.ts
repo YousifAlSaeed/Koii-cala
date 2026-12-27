@@ -3,6 +3,7 @@ import { fromKey, today } from '../core/dates';
 import { getState, subscribe, update, updateSettings } from '../core/store';
 import { MAX_BOOK_GOAL, type Book } from '../core/types';
 import { BOWL, COVERS, LOTUS, ring } from './library-art';
+import { watchSpines } from './library-peek';
 import { anchorPopup } from './popup';
 
 const NOTICE_MS = 8000;
@@ -41,6 +42,9 @@ function look(book: Book): string {
   return `--c:${color};--ink:${ink};--h:${(0.86 + seed * 0.14).toFixed(3)};--w:${width.toFixed(3)}`;
 }
 
+const faceHtml = (book: Book) =>
+  `<span class="lib-face">${COVERS[Math.floor(bookSeed(book.id) * COVERS.length)]}<span class="lib-face-text"><b dir="auto">${esc(book.title)}</b><i dir="auto">${esc(book.author)}</i></span></span>`;
+
 const coverHtml = (book: Book) => {
   const title = esc(book.title);
   const mark = 16 + (62 * book.page) / book.pages;
@@ -48,7 +52,7 @@ const coverHtml = (book: Book) => {
     <li class="lib-now">
       <button type="button" data-book="${book.id}" aria-label="${title}, page ${book.page} of ${book.pages}" title="Update your page">
         <span class="lib-cover" style="${look(book)}">
-          <span class="lib-face">${COVERS[Math.floor(bookSeed(book.id) * COVERS.length)]}<span class="lib-face-text"><b dir="auto">${title}</b><i dir="auto">${esc(book.author)}</i></span></span>
+          ${faceHtml(book)}
           <span class="lib-ribbon" style="height:${mark}%"></span>
         </span>
         <span class="lib-info"><b dir="auto">${title}</b><span>Page ${book.page} of ${book.pages}</span></span>
@@ -56,9 +60,17 @@ const coverHtml = (book: Book) => {
     </li>`;
 };
 
+const finishedDay = (book: Book) => book.finishedOn && fromKey(book.finishedOn).toLocaleDateString(undefined, { dateStyle: 'long' });
+
+/** Beside a book that is pulled out of the shelf. */
+const tagHtml = (book: Book) => {
+  const day = finishedDay(book);
+  return `<b dir="auto">${esc(book.title)}</b>${book.author ? `<span dir="auto">${esc(book.author)}</span>` : ''}<p>${plural(book.pages, 'page')}</p><p>${day ? `Finished on ${day}` : 'Up next'}</p>`;
+};
+
 const spineHtml = (book: Book, says: string) => `
   <li class="lib-slot">
-    <button type="button" class="lib-spine" data-book="${book.id}" style="${look(book)}" title="${esc(book.title)}" aria-label="${esc(book.title)}, ${says}"><span dir="auto">${esc(book.title)}</span></button>
+    <button type="button" class="lib-spine" data-book="${book.id}" style="${look(book)}" aria-label="${esc([book.title, book.author, plural(book.pages, 'page'), says].filter(Boolean).join(', '))}"><span dir="auto">${esc(book.title)}</span></button>
   </li>`;
 
 type Card = 'add' | 'goal' | 'book' | 'edit';
@@ -163,6 +175,7 @@ export function mountLibrary(root: HTMLElement, onOpen: (open: boolean) => void)
     const key = JSON.stringify([books, settings.bookGoal, today().slice(0, 4), notice?.text]);
     if (key === drawn) return;
     drawn = key;
+    spines.drop();
 
     // The focused button and the scrolled rows survive being drawn again.
     const focused = document.activeElement as HTMLElement | null;
@@ -295,11 +308,17 @@ export function mountLibrary(root: HTMLElement, onOpen: (open: boolean) => void)
       };
       return;
     }
-    const day = book.finishedOn && fromKey(book.finishedOn).toLocaleDateString(undefined, { dateStyle: 'long' });
+    const day = finishedDay(book);
     card.innerHTML = `${head}<p class="lib-says">${day ? `Finished on ${day}` : `Up next, ${plural(book.pages, 'page')}`}</p>
       <div class="lib-actions"><button type="button" class="home-btn${day ? '' : ' lib-main'}" data-do="reading">${day ? 'Back to reading' : 'Start reading'}</button></div>${foot}`;
     submit = () => {};
   }
+
+  const spines = watchSpines([small, page], home, (id) => {
+    const book = getState().books.find((b) => b.id === id);
+    // The little window says it all already.
+    return book && !card.matches(':popover-open') ? { look: look(book), cover: faceHtml(book), card: tagHtml(book) } : undefined;
+  });
 
   let shown: Book | undefined;
   function showCard(kind: Card, from: HTMLElement, book?: Book) {
@@ -386,7 +405,7 @@ export function mountLibrary(root: HTMLElement, onOpen: (open: boolean) => void)
 
   const onKey = (e: KeyboardEvent) => {
     // An open little window closes first.
-    if (e.key === 'Escape' && open && !e.defaultPrevented && !document.querySelector(':popover-open')) setOpen(false);
+    if (e.key === 'Escape' && open && !e.defaultPrevented && !document.querySelector(':popover-open:not(.lib-peek)')) setOpen(false);
   };
   /** "Pond" in the side bar also leads back to the pond. */
   const onNav = (e: MouseEvent) => {
@@ -400,6 +419,7 @@ export function mountLibrary(root: HTMLElement, onOpen: (open: boolean) => void)
   return () => {
     off();
     unanchor();
+    spines.stop();
     clearTimeout(noticeTimer);
     resized.disconnect();
     document.removeEventListener('keydown', onKey);

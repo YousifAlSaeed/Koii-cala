@@ -8,6 +8,7 @@ if [ "$(uname)" = Darwin ]; then
   swiftc -O "$(dirname "$0")/mac-window.swift" -o /tmp/mac-window
   bounds() { /tmp/mac-window bounds; }
   click() { /tmp/mac-window click "$1" "$2"; }
+  move() { /tmp/mac-window move "$1" "$2"; }
   scroll() { /tmp/mac-window scroll "$1" "$2"; }
   picture() { screencapture -x "$shots/$1.png"; }
   reopen() { open '/Applications/Koi Calendar.app'; }
@@ -19,6 +20,7 @@ else
     xdotool getwindowgeometry --shell "$id" | awk -F= '{v[$1]=$2} END {print v["X"], v["Y"], v["WIDTH"], v["HEIGHT"]}'
   }
   click() { xdotool mousemove "$1" "$2" sleep 0.2 click 1; }
+  move() { xdotool mousemove "$1" "$2"; }
   scroll() { xdotool mousemove "$1" "$2" sleep 0.2 click --repeat 40 --delay 40 5; }
   picture() { import -window root "$shots/$1.png"; }
   reopen() { koi-calendar > /dev/null 2>&1 & }
@@ -90,7 +92,7 @@ lower_half() {
   picture "$1"
 }
 lower_half 8-lower-half
-# Begin, in the middle of the breathing panel, at the top of the last row. The sums follow .home-grid in shell.css.
+# The sums follow .home-grid in shell.css.
 unit=$(((w - 92) * 2025 / 10000))
 tall=$(((h - 48) * 4 / 10))
 [ "$unit" -le "$tall" ] || unit=$tall
@@ -98,6 +100,12 @@ tall=$(((h - 48) * 4 / 10))
 half=$(((w - 92 - unit - 24) / 2))
 breathe=$((unit * 87 / 100))
 [ "$breathe" -ge 260 ] || breathe=260
+# The second book on the lower shelf, which slides out while the mouse rests on it.
+move $((x + 80 + 22 + 36)) $((y + h - 12 - unit * 175 / 100 - 12 - 21 - 40))
+for i in 1 2 3 4; do picture "8-book-$i"; done
+sleep 1
+picture 8-book-out
+# Begin, in the middle of the breathing panel, at the top of the last row.
 click $((x + 80 + half + 12 + breathe / 2)) $((y + h - 12 - unit * 175 / 100 + unit / 2))
 sleep 3
 picture 9-breathing

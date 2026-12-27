@@ -1,5 +1,5 @@
 // For check-buttons.sh: `bounds` prints where Koi Calendar's window is, `click x y` clicks there,
-// `scroll x y` scrolls down a long way there.
+// `move x y` moves the mouse there, `scroll x y` scrolls down a long way there.
 import CoreGraphics
 import Foundation
 
@@ -10,6 +10,12 @@ if args[1] == "click" {
     CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at, mouseButton: .left)!.post(tap: .cghidEventTap)
     usleep(150_000)
   }
+  exit(0)
+}
+if args[1] == "move" {
+  let at = CGPoint(x: Double(args[2])!, y: Double(args[3])!)
+  CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: at, mouseButton: .left)!.post(tap: .cghidEventTap)
+  usleep(50_000)
   exit(0)
 }
 if args[1] == "scroll" {
