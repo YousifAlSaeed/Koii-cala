@@ -57,14 +57,18 @@
 .lib-spine span { writing-mode: vertical-rl; max-height: calc(var(--bh) * var(--h) * 0.88); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 var(--fs) / 1.2 var(--display); }
 .lib-now button:hover .lib-cover, .lib-spine:hover { transform: translateY(-5px); }
 
-/* A book tipped out of the shelf, over the gap it leaves. See library-peek.ts. */
+/* A book taken out of the shelf a little, over the gap it leaves. See library-peek.ts. */
 .lib-spine.is-out { opacity: 0; transform: translateY(-5px); }
 .lib-peek { position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; color: var(--text); overflow: hidden; pointer-events: none; }
-.lib-tipped { position: absolute; }
-.lib-tipped > * { position: absolute; bottom: 0; left: 0; }
-.lib-tipped .lib-spine { width: 100%; height: 100%; margin: 0; transform-origin: 50% 100%; box-shadow: none; border-radius: 2px 2px 1px 1px; }
-.lib-pages { width: 100%; border: solid var(--c); border-width: 0 2px; background: linear-gradient(rgb(60 40 20 / 0.35), transparent 70%), repeating-linear-gradient(90deg, #f5eee0 0 1px, #d8cdb8 1px 2px); transform-origin: 50% 100%; }
-.lib-side { left: 50%; height: 100%; background: linear-gradient(90deg, rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.42) 60%), var(--c); transform-origin: 0 100%; }
+.lib-held { position: absolute; }
+.lib-held > * { position: absolute; bottom: 0; left: 0; }
+.lib-held .lib-spine { width: 100%; height: 100%; margin: 0; transform-origin: 50% 100%; box-shadow: none; border-radius: 1px; }
+.lib-pages { width: 100%; border: solid var(--c); border-width: 0 2px; background: linear-gradient(rgb(60 40 20 / 0.3), transparent 70%), repeating-linear-gradient(90deg, #f5eee0 0 1px, #d8cdb8 1px 2px); transform-origin: 50% 100%; }
+.lib-side { left: 50%; height: 100%; border-radius: 0 3px 3px 0; box-shadow: 0 10px 24px rgb(5 10 16 / 0.55); transform-origin: 0 100%; }
+.lib-side .lib-face-text { display: block; }
+/* The other way round it is the back of the book, without a picture. */
+.lib-side.is-back { left: auto; right: 50%; border-radius: 3px 0 0 3px; transform-origin: 100% 100%; }
+.lib-side.is-back .lib-face > * { display: none; }
 .lib-tag { position: absolute; width: max-content; max-width: min(230px, 52vw); padding: 10px 13px 11px; border: 1px solid var(--edge); border-radius: 10px; background: var(--raised); box-shadow: 0 10px 28px rgb(0 0 0 / 0.45); font-size: 13px; line-height: 1.4; }
 .lib-tag b { display: block; overflow-wrap: anywhere; font: 500 16px/1.25 var(--display); }
 .lib-tag span { display: block; margin-top: 2px; overflow-wrap: anywhere; color: var(--muted); }

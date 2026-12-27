@@ -1,11 +1,12 @@
-/** Rest the mouse on a book in the shelf: it tips out by its top, as if pulled with a finger, and a card says what it is. */
+/** Rest the mouse on a book in the shelf: it comes out a little, turned and leaning as if held in a hand, and a card says what it is. */
 const REST_MS = 280;
 /** With one book out already, the next one is faster. */
 const NEXT_MS = 110;
-const TIP_MS = 420;
-/** How far it leans out, and how far it turns to the side, in degrees. */
-const LEAN = 24;
-const TURN = 17;
+const MOVE_MS = 480;
+/** How the book is held, in degrees: turned to its cover, leaning to the side, and with a little of its top showing. */
+const TURN = 46;
+const LEAN = 7;
+const TIP = 17;
 /** From the spine to the other edge, as a part of its height. Covers have the same shape. */
 const DEPTH = 0.7;
 const EDGE = 8;
@@ -31,18 +32,19 @@ export function placeCard(book: Box, card: Size, room: Size): { left: number; to
 export interface Peek {
   /** Color and lettering, as on the spine. */
   look: string;
+  cover: string;
   card: string;
 }
 
-function tipOut(spine: HTMLElement, host: HTMLElement, { look, card }: Peek, gone: () => void) {
+function takeOut(spine: HTMLElement, host: HTMLElement, { look, cover, card }: Peek, gone: () => void) {
   const box = document.createElement('div');
   box.className = 'lib-peek';
   // On top of everything, and never in the way of the mouse.
   box.popover = 'manual';
   box.setAttribute('aria-hidden', 'true');
-  box.innerHTML = `<div class="lib-tipped" style="${look}"><i class="lib-side"></i><i class="lib-pages"></i><span class="lib-spine">${spine.innerHTML}</span></div><div class="lib-tag">${card}</div>`;
+  box.innerHTML = `<div class="lib-held" style="${look}"><i class="lib-pages"></i><span class="lib-side">${cover}</span><span class="lib-spine">${spine.innerHTML}</span></div><div class="lib-tag">${card}</div>`;
   const [book, tag] = box.children as unknown as HTMLElement[];
-  const [side, pages, front] = book.children as unknown as HTMLElement[];
+  const [pages, side, front] = book.children as unknown as HTMLElement[];
   host.append(box);
   box.showPopover();
 
@@ -56,30 +58,38 @@ function tipOut(spine: HTMLElement, host: HTMLElement, { look, card }: Peek, gon
   book.style.setProperty('--fs', getComputedStyle(spine.firstElementChild!).fontSize);
   pages.style.height = `${depth}px`;
   side.style.width = `${depth}px`;
-  // Only what is in front of the other books: nothing at the bottom, the most at the top.
-  const lean = (LEAN * Math.PI) / 180;
-  side.style.clipPath = `polygon(0 0, ${(Math.tan(lean) / DEPTH) * 100}% 0, 0 100%)`;
-  const tall = height * (Math.cos(lean) + DEPTH * Math.sin(lean)) * 1.06;
-  const at = placeCard({ left: slot.left, top: slot.bottom - tall, width: width + height * 0.16, height: tall }, { width: tag.offsetWidth, height: tag.offsetHeight }, { width: innerWidth, height: innerHeight });
+
+  // The three sides turn around the same point, the middle of the book's foot.
+  const sides = [front, pages, side];
+  const deep = `perspective(${height * 5}px)`;
+  const held = (to: 1 | -1) => {
+    side.classList.toggle('is-back', to < 0);
+    const places = ['', `translateY(${-height}px) rotateX(90deg)`, `translateX(${(to * width) / 2}px) rotateY(${to * 90}deg)`];
+    // The mouse has lifted it a little already, see .is-out.
+    const from = places.map((place) => `${deep} translate3d(0, -5px, 0) rotateZ(0deg) rotateX(0deg) rotateY(0deg) ${place}`);
+    const until = places.map((place) => `${deep} translate3d(0, -4px, ${height * 0.3}px) rotateZ(${-to * LEAN}deg) rotateX(${-TIP}deg) rotateY(${-to * TURN}deg) ${place}`);
+    sides.forEach((el, i) => (el.style.transform = until[i]));
+    const all = sides.map((el) => el.getBoundingClientRect());
+    const left = Math.min(...all.map((at) => at.left));
+    const top = Math.min(...all.map((at) => at.top));
+    const place = { left, top, width: Math.max(...all.map((at) => at.right)) - left, height: Math.max(...all.map((at) => at.bottom)) - top };
+    return { from, until, place };
+  };
+  let hold = held(1);
+  // No room for its cover at the end of the window: it turns the other way, and shows its back.
+  if (hold.place.left + hold.place.width > innerWidth - EDGE) hold = held(-1);
+  const at = placeCard(hold.place, { width: tag.offsetWidth, height: tag.offsetHeight }, { width: innerWidth, height: innerHeight });
   tag.style.left = `${at.left}px`;
   tag.style.top = `${at.top}px`;
   spine.classList.add('is-out');
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const move = (el: HTMLElement, frames: Keyframe[], delay = 0) =>
-    el.animate(frames, { delay: calm ? 0 : delay, duration: calm ? 0 : TIP_MS - delay, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)', fill: 'both' });
-  // The three sides of the book turn around the same point, the middle of its foot. The mouse has lifted it a little already, see .is-out.
-  const tip = (el: HTMLElement, place: string) =>
-    move(el, [
-      { transform: `perspective(${height * 6}px) translate3d(0, -5px, 0) rotateY(0deg) rotateX(0deg) ${place}` },
-      { transform: `perspective(${height * 6}px) translate3d(0, 0, ${height * 0.12}px) rotateY(${-TURN}deg) rotateX(${-LEAN}deg) ${place}` },
-    ]);
-  const main = tip(front, '');
+    el.animate(frames, { delay: calm ? 0 : delay, duration: calm ? 0 : MOVE_MS - delay, easing: 'cubic-bezier(0.3, 0.5, 0.2, 1)', fill: 'both' });
   const moves = [
-    main,
-    tip(pages, `translateY(${-height}px) rotateX(90deg)`),
-    tip(side, `translateX(${width / 2}px) rotateY(90deg)`),
-    move(tag, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], TIP_MS * 0.35),
+    // The light falls on the cover, so the spine gets darker as it turns away.
+    ...sides.map((el, i) => move(el, [{ transform: hold.from[i], filter: 'brightness(1)' }, { transform: hold.until[i], filter: `brightness(${i ? 1 : 0.78})` }])),
+    move(tag, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], MOVE_MS * 0.35),
   ];
 
   const drop = () => {
@@ -92,7 +102,7 @@ function tipOut(spine: HTMLElement, host: HTMLElement, { look, card }: Peek, gon
     /** Back into its place, the same way. */
     putBack() {
       if (calm) return drop();
-      main.onfinish = drop;
+      moves[0].onfinish = drop;
       for (const each of moves) {
         each.updatePlaybackRate(-1.5);
         each.play();
@@ -107,9 +117,9 @@ export function watchSpines(shelves: HTMLElement[], host: HTMLElement, peek: (id
   let mouse: { x: number; y: number } | undefined;
   let over: HTMLElement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let out: ReturnType<typeof tipOut> | undefined;
+  let out: ReturnType<typeof takeOut> | undefined;
   /** With the books on their way back. */
-  const all = new Set<ReturnType<typeof tipOut>>();
+  const all = new Set<ReturnType<typeof takeOut>>();
 
   const back = () => {
     clearTimeout(timer);
@@ -124,15 +134,15 @@ export function watchSpines(shelves: HTMLElement[], host: HTMLElement, peek: (id
   function rest(spine: HTMLElement) {
     const wait = out ? NEXT_MS : REST_MS;
     back();
-    const tip = () => {
+    const take = () => {
       // Still on its way back from the last time.
-      if (spine.classList.contains('is-out')) return void (timer = setTimeout(tip, 60));
+      if (spine.classList.contains('is-out')) return void (timer = setTimeout(take, 60));
       const what = spine.isConnected && peek(spine.dataset.book!);
       if (!what) return;
-      const tipped = tipOut(spine, host, what, () => all.delete(tipped));
-      all.add((out = tipped));
+      const taken = takeOut(spine, host, what, () => all.delete(taken));
+      all.add((out = taken));
     };
-    timer = setTimeout(tip, wait);
+    timer = setTimeout(take, wait);
   }
 
   const spineOf = (el: EventTarget | null) => (el as Element | null)?.closest?.<HTMLElement>('.lib-spine') ?? undefined;
@@ -164,7 +174,7 @@ export function watchSpines(shelves: HTMLElement[], host: HTMLElement, peek: (id
     shelf.addEventListener('keyup', onKeyUp);
   }
   const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && back();
-  // The books move under a mouse that stands still. Once they stop, the one that is there now tips out.
+  // The books move under a mouse that stands still. Once they stop, the one that is there now comes out.
   const onScroll = () => {
     drop();
     if (!mouse) return;
