@@ -1,5 +1,6 @@
 /* Good things: a shelf with a jar for every month. Each star in it is a folded paper. */
-.good { --night-font: 'Instrument Serif', Georgia, serif; position: relative; height: 100%; display: flex; flex-direction: column; }
+/* The jars overlap each other, but never what is over this panel. */
+.good { --night-font: 'Instrument Serif', Georgia, serif; position: relative; isolation: isolate; height: 100%; display: flex; flex-direction: column; }
 .good-symbols { position: absolute; width: 0; height: 0; }
 .good-head { position: absolute; inset: 14px 16px auto; display: flex; align-items: center; gap: 10px; white-space: nowrap; pointer-events: none; }
 .good h2 { font: 400 25px/32px var(--night-font); color: #fff; }
