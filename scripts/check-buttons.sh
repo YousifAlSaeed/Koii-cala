@@ -104,7 +104,15 @@ if bounds > /dev/null; then echo "FAILED: did not hide"; exit 1; fi
 reopen
 expect 7-reopened "$width" "$height"
 
-# Pictures of the lower half of the home page, to look at. Nothing here is checked.
+# Pictures of the home page, to look at. Nothing here is checked. The sums follow .home-grid in shell.css.
+read -r x y w h < <(bounds)
+# The second book on the lower shelf, which slides out while the mouse rests on it. The page is still at its top.
+if [ "$h" -le 700 ]; then rows=$((h - 48 - 62)) parts=1148; else rows=$((h - 48 - 82)) parts=1131; fi
+[ "$rows" -ge 480 ] || rows=480
+move $((x + 80 + 22 + 36)) $((y + 36 + rows * parts / 1000 + 24 - 21 - 40))
+for i in 1 2 3 4; do picture "8-book-$i"; done
+sleep 1
+picture 8-book-out
 lower_half() {
   read -r x y w h < <(bounds)
   scroll $((x + w / 2)) $((y + h / 2))
@@ -112,7 +120,6 @@ lower_half() {
   picture "$1"
 }
 lower_half 8-lower-half
-# The sums follow .home-grid in shell.css.
 unit=$(((w - 92) * 2025 / 10000))
 tall=$(((h - 48) * 4 / 10))
 [ "$unit" -le "$tall" ] || unit=$tall
@@ -120,19 +127,56 @@ tall=$(((h - 48) * 4 / 10))
 half=$(((w - 92 - unit - 24) / 2))
 breathe=$((unit * 87 / 100))
 [ "$breathe" -ge 260 ] || breathe=260
-# The second book on the lower shelf, which slides out while the mouse rests on it.
-move $((x + 80 + 22 + 36)) $((y + h - 12 - unit * 175 / 100 - 12 - 21 - 40))
-for i in 1 2 3 4; do picture "8-book-$i"; done
+# The last row: three squares, with the goals and the vision board.
+third=$(((w - 116) / 3))
+trio=$third
+[ "$trio" -le $((h - 48)) ] || trio=$((h - 48))
+board=$((x + 80 + third + 12))
+top=$((y + h - 12 - trio))
+if [ "$(uname)" != Darwin ]; then
+  click $((x + 140)) $((top + 66 + (trio - 92) * 5 / 6))
+  xdotool type --delay 40 'Read 20 books'
+  xdotool key Return
+  sleep 1
+  picture 8-goal-typed
+fi
+click $((board + third / 4)) $((top + 50 + (trio - 64) / 2))
+sleep 2
+picture 8-picture
+click $((x + 30)) $((y + h / 2))
 sleep 1
-picture 8-book-out
-# Begin, in the middle of the breathing panel, at the top of the last row.
-click $((x + 80 + half + 12 + breathe / 2)) $((y + h - 12 - unit * 175 / 100 + unit / 2))
+if [ "$(uname)" != Darwin ]; then
+  # Another picture, with the system's own window for choosing a file.
+  click $((board + third - 32)) $((top + 28))
+  sleep 3
+  picture 8-choose
+  xdotool type --delay 40 "$PWD/src-tauri/icons/512x512.png"
+  sleep 1
+  xdotool key Return
+  sleep 4
+  picture 8-added
+  xdotool type --delay 40 'Koi'
+  xdotool key Return
+  sleep 1
+  picture 8-three-pictures
+  xdotool key Escape
+  ls -l ~/.local/share/com.yousifalsaeed.koicalendar/pictures
+fi
+# Begin, in the middle of the breathing panel, in the row above. In the low window on a Mac it is out of sight.
+low=$((h - 12 - trio - 12)) up=0
+if [ $((low - unit * 175 / 100)) -lt 0 ] && [ "$(uname)" = Darwin ]; then
+  up=200
+  /tmp/mac-window scroll $((x + w / 2)) $((y + h / 2)) 10
+  sleep 2
+fi
+low=$((y + low + up))
+click $((x + 80 + half + 12 + breathe / 2)) $((low - unit * 175 / 100 + unit / 2))
 sleep 3
 picture 9-breathing
 # "Pull one out", at the bottom of the good things: the paper while it unfolds, and open.
 from=$((80 + half + breathe + 24))
 if [ $((w - 12 - from)) -gt 560 ]; then pull=$((w - 12 - 210)); else pull=$((from + (w - 12 - from) / 4)); fi
-click $((x + pull)) $((y + h - 12 - unit * 75 / 100 - 28))
+click $((x + pull)) $((low - unit * 75 / 100 - 28))
 for i in $(seq 10 27); do picture "11-unfolding-$i"; done
 sleep 4
 picture 12-paper

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Used by build.yml before the app opens for the first time: a few good things, one of them from last year,
-# so the app has a year to save as a PDF. And a year of hobbies, for the lanterns, and some books.
+# so the app has a year to save as a PDF. And a year of hobbies, for the lanterns, some books, two goals and two pictures.
 set -euo pipefail
 if [ "$(uname)" = Darwin ]; then dir=~/Library/'Application Support'/com.yousifalsaeed.koicalendar; else dir=~/.local/share/com.yousifalsaeed.koicalendar; fi
 last=$(($(date +%Y) - 1))
@@ -19,9 +19,14 @@ hobbies = [{"id": i, "name": i.title(), "createdOn": str(today - datetime.timede
 print(json.dumps({"hobbies": hobbies, "hobbyLog": log, "hobbyDue": {day: 3 for day in log}, "books": books})[1:-1])
 PY
 )
-mkdir -p "$dir"
+mkdir -p "$dir/pictures"
+for id in pond koi; do cp "$(dirname "$0")/../docs/pond.jpg" "$dir/pictures/$id.jpg"; done
 cat > "$dir/state.json" <<JSON
-{"version":1,"settings":{},$hobbies,"startedOn":"$last-11-10","goodYears":[],"goodThings":[
+{"version":1,"settings":{},$hobbies,"startedOn":"$last-11-10",
+"goals":[{"id":"run","text":"Run a half marathon","place":0,"createdOn":"$today","doneOn":"$today"},
+{"id":"learn","text":"Learn enough Japanese to order dinner and talk with my neighbour in Kyoto","place":1,"createdOn":"$today"}],
+"pictures":[{"id":"pond","caption":"A pond of my own","ratio":1.3953},{"id":"koi","caption":"بركة هادئة","ratio":1.3953}],
+"goodYears":[],"goodThings":[
 {"id":"a","text":"First snow. ضحكنا كثيرا","on":"$last-12-31","color":1},
 {"id":"b","text":"The bus waited for me. The driver smiled. I got home before the rain.","on":"$today","color":2},
 {"id":"c","text":"A long call with an old friend. We laughed. Then we made soup together.","on":"$today","color":0}]}
