@@ -17,6 +17,9 @@ export function nameToGreet(chosen: string, username: string): string {
   return first.toLocaleUpperCase() + rest.join('');
 }
 
+/** Kept, so the name is there at once when the page opens again. */
+let username = '';
+
 /** "Good morning, Mina" in the top left corner of the pond. */
 export function mountGreeting(host: HTMLElement): () => void {
   const root = document.createElement('p');
@@ -27,7 +30,6 @@ export function mountGreeting(host: HTMLElement): () => void {
   root.append(words, name);
   host.append(root);
 
-  let username = '';
   function render() {
     const who = nameToGreet(getState().settings.name, username);
     words.textContent = greetingFor(clockHour()) + (who ? ', ' : '');

@@ -201,7 +201,8 @@ if [ "$(uname)" != Darwin ]; then
   lower_half 10-tall
 fi
 # The light look: Settings at the bottom left, then Light, the second choice of Look.
-# Without a graphics card the page is seconds behind, so each click gets time.
+# Without a graphics card the page falls far behind while the flower breathes, so that minute goes by first.
+[ "$(uname)" = Darwin ] || sleep 50
 read -r x y w h < <(bounds)
 click $((x + 38)) $((y + h - 40))
 sleep 7
