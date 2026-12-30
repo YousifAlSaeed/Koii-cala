@@ -201,18 +201,19 @@ if [ "$(uname)" != Darwin ]; then
   lower_half 10-tall
 fi
 # The light look: Settings at the bottom left, then Light, the second choice of Look.
+# Without a graphics card the page is seconds behind, so each click gets time.
 read -r x y w h < <(bounds)
 click $((x + 38)) $((y + h - 40))
-sleep 1
+sleep 7
 page=$((w - 92))
 [ "$page" -le 680 ] || page=680
 click $((x + 80 + (w - 92 - page) / 2 + 32 + 60)) $((y + 424))
-sleep 1
+sleep 3
 picture 13-light-settings
 click $((x + 38)) $((y + 109))
-sleep 1
+sleep 3
 picture 13-light-calendar
 click $((x + 38)) $((y + 66))
-sleep 3
+sleep 7
 picture 13-light
 lower_half 13-light-lower-half
