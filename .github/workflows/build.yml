@@ -116,7 +116,8 @@ jobs:
         with: { name: screenshots-linux-tiled, path: shots }
 
   macos:
-    runs-on: macos-latest
+    # By its number: macos-latest waited in vain for a free Mac when these did not.
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
