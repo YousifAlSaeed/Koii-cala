@@ -44,7 +44,9 @@ You only download it once. After that, press **Updates** in the app to get new v
 - **Good things.** Write down something good, and it is folded into a paper star with the day on it. Every month has its own jar on the shelf. Pull a star out later and watch it unfold. When a year ends, its stars are saved as a PDF in the `Koi Calendar` folder of your Documents, or of your Downloads if your computer keeps the app out of Documents.
 - **Goals.** Up to three goals for the year, on a note taped to the wall. Tick one off and a red line goes through it. In a new year the goals you reached make room for new ones, and the others stay.
 - **Vision board.** Up to nine of your own pictures, taped up a little askew. Click one to see it large and to write its caption.
+- **Coming up.** The days until your next plan, written on the foggy window of a train. From two weeks before, the rainy city slowly gives way to hills and then the sea, and on the day itself the train stops at a station with your plan on its sign. It follows the calendar by itself, or you choose which plan it counts down to. Wipe the fog with your mouse to look outside.
 - **Calendar.** A month view for your plans, with reminders. It also shows which days you did your hobbies and reached your water goal.
+- **Dark or light.** Deep night blue, or the light blue of pond water, where it is daytime in the forest and behind the jars too. Choose it in Settings, under Look.
 - **Window modes.** Normal, pinned to the desktop or always on top, each in full or widget size. Closing the window keeps the app in the tray, where the pond stops drawing. On Hyprland, which places windows itself, there is no title bar and these choices are hidden.
 
 Everything stays on your PC. There is no account, and the app goes online only when you press **Check for updates**, to ask GitHub for the newest version.
@@ -85,7 +87,7 @@ Releasing needs the [GitHub CLI](https://cli.github.com) and the private signing
 | Folder | Contents |
 | --- | --- |
 | `src/pond` | Water, koi, plants and daylight |
-| `src/home` | Hobbies, library, water, forest, sleep, breathing, good things, consistency, goals and vision board panels |
+| `src/home` | Hobbies, library, water, forest, sleep, breathing, good things, consistency, goals, vision board and countdown panels |
 | `src/calendar`, `src/settings` | The other two screens |
 | `src/core` | Saved data, XP rules, reminders and the link to the desktop |
 | `src/updates` | What's new and the update window |

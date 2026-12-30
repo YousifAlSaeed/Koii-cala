@@ -13,9 +13,10 @@ export interface PondHandle {
   destroy(): void;
 }
 
-const FPS: Record<PondQuality, number> = { eco: 20, balanced: 30, high: 60 };
-const IDLE_FPS: Record<PondQuality, number> = { eco: 15, balanced: 20, high: 30 };
-const IDLE_AFTER = 4; // seconds without pointer movement
+/** Also for the train. */
+export const FPS: Record<PondQuality, number> = { eco: 20, balanced: 30, high: 60 };
+export const IDLE_FPS: Record<PondQuality, number> = { eco: 15, balanced: 20, high: 30 };
+export const IDLE_AFTER = 4; // seconds without pointer movement
 const DAYLIGHT_EVERY = 5; // seconds
 
 export function createPond(host: HTMLElement, look: PondLook, quality: PondQuality): PondHandle {

@@ -3,7 +3,7 @@ import { formatTime } from '../calendar/format';
 import { today } from '../core/dates';
 import { os, platform } from '../core/platform';
 import { clampCups, cupMl, getState, liters, subscribe, update, updateSettings } from '../core/store';
-import { MAX_CUPS, MAX_NAME, MIN_CUPS, type Mount, type PondQuality, type Settings, type WindowLayer } from '../core/types';
+import { MAX_CUPS, MAX_NAME, MIN_CUPS, type Mount, type PondQuality, type Settings, type Theme, type WindowLayer } from '../core/types';
 import { openUpdates } from '../updates/updates';
 import { saveAndQuit } from './tray';
 
@@ -70,6 +70,13 @@ const HTML = `
         'Used in the greeting over the pond. Leave it empty to use your username on this computer.',
         `<input class="set-name" id="set-name" type="text" maxlength="${MAX_NAME}" dir="auto" autocomplete="off" spellcheck="false" aria-describedby="set-name-hint" />`,
       )}
+    </section>
+
+    <section aria-labelledby="set-look"><h2 id="set-look">Look</h2>
+      ${choices('theme', 'Colors', [
+        ['dark', 'Dark', 'Deep night blue.'],
+        ['light', 'Light', 'The light blue of pond water.'],
+      ])}
     </section>
 
     <section aria-labelledby="set-window"><h2 id="set-window">Window</h2>
@@ -166,6 +173,7 @@ export const mountSettings: Mount = (root) => {
     const s = getState().settings;
     for (const r of radios('layer')) r.checked = r.value === s.windowLayer;
     for (const r of radios('quality')) r.checked = r.value === s.quality;
+    for (const r of radios('theme')) r.checked = r.value === s.theme;
     $('#set-compact').checked = s.compact;
     $('#set-water-reminders').checked = s.waterReminders;
     $('#set-event-reminders').checked = s.eventReminders;
@@ -193,6 +201,7 @@ export const mountSettings: Mount = (root) => {
 
   for (const r of radios('layer')) r.addEventListener('change', () => updateSettings({ windowLayer: r.value as WindowLayer }));
   for (const r of radios('quality')) r.addEventListener('change', () => updateSettings({ quality: r.value as PondQuality }));
+  for (const r of radios('theme')) r.addEventListener('change', () => updateSettings({ theme: r.value as Theme }));
   const bind = (sel: string, key: 'compact' | 'waterReminders' | 'eventReminders') =>
     $(sel).addEventListener('change', (e) => updateSettings({ [key]: (e.target as HTMLInputElement).checked }));
   bind('#set-compact', 'compact');

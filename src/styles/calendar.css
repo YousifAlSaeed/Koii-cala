@@ -5,7 +5,7 @@
 }
 :is(.cal, .set-page, .updates) .btn:hover { background: var(--edge); }
 :is(.cal, .updates) .btn-main { background: var(--text); color: var(--ground); font-weight: 600; }
-:is(.cal, .updates) .btn-main:hover { background: #fff; }
+:is(.cal, .updates) .btn-main:hover { background: var(--main-hover); }
 :is(.cal, .set-page) .icon-btn {
   flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
   border-radius: var(--radius-s); color: var(--muted); font-size: 18px; line-height: 1; transition: background 0.15s, color 0.15s;

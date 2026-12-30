@@ -12,9 +12,17 @@ let draft: { event: CalEvent; values: CalEvent } | undefined;
 
 export const hasDraft = () => draft?.values.date;
 
+/** The calendar opens with the form for a new plan, or with the one that is still half-written. */
+export function startPlan(day: DateKey): void {
+  const event = newEvent(day);
+  draft ??= { event, values: event };
+}
+
 export interface DayPanel {
   select(day: DateKey): void;
   refresh(): void;
+  /** Whether the form of a plan is open. */
+  isWriting(): boolean;
   add(): void;
   destroy(): void;
 }
@@ -177,6 +185,7 @@ export function createDayPanel(root: HTMLElement, day: DateKey, closed: (saved: 
     refresh() {
       if (!form) renderDay();
     },
+    isWriting: () => !!form,
     add() {
       if (form?.isNew) form.focus();
       else if (!form?.isDirty()) open(newEvent(day));

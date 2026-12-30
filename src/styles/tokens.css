@@ -12,6 +12,7 @@
   --water: #7fb6d8;       /* water intake */
   --hi: #f0855a;          /* kohaku orange: today / now only */
   --danger: #f29a93;
+  --main-hover: #fff;     /* the strongest button, which is --text */
 
   --display: 'Shippori Mincho', Georgia, serif;
   --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;

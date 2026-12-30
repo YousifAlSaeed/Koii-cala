@@ -1,7 +1,10 @@
 use std::{fs, sync::Mutex, thread, time::Duration};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, WebviewWindow, Window, WindowEvent};
+use tauri::{
+    window::Color, AppHandle, Emitter, LogicalSize, Manager, Theme, WebviewWindow, Window,
+    WindowEvent,
+};
 
 use crate::{hyprland::on_hyprland, storage, tray};
 
@@ -118,6 +121,22 @@ pub fn apply_window(app: AppHandle, layer: Layer, compact: bool) -> Result<(), S
         remember(&app, &window);
     }
     Ok(())
+}
+
+/// The page has its own colors. These are for what is seen around it while the window changes size, and for lists
+/// and menus that the system draws.
+#[tauri::command]
+pub fn set_theme(app: AppHandle, light: bool) -> Result<(), String> {
+    let window = main_window(&app).ok_or("no window")?;
+    let (theme, ground) = if light {
+        (Theme::Light, Color(0xb5, 0xd6, 0xe4, 255))
+    } else {
+        (Theme::Dark, Color(0x14, 0x1b, 0x24, 255))
+    };
+    window
+        .set_theme(Some(theme))
+        .and_then(|()| window.set_background_color(Some(ground)))
+        .map_err(|e| e.to_string())
 }
 
 fn apply(

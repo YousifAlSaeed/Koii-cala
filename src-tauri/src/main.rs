@@ -66,6 +66,7 @@ fn main() {
             storage::load_picture,
             storage::remove_picture,
             window::apply_window,
+            window::set_theme,
             window::hide_window,
             window::minimize_window,
             updates::check_update,

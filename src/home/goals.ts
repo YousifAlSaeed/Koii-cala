@@ -56,6 +56,8 @@ export const mountGoals: Mount = (root) => {
   }
 
   rows.forEach(({ field, check }, place) => {
+    let before = '';
+    field.addEventListener('focus', () => (before = field.value));
     field.addEventListener('input', () => fit(field));
     field.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' || e.isComposing) return;
@@ -64,7 +66,7 @@ export const mountGoals: Mount = (root) => {
     });
     // Also when the window itself loses the focus, so nothing typed is lost.
     field.addEventListener('blur', () => {
-      const before = goalAt(getState(), place, today())?.text ?? '';
+      // Compared with what stood here, or a reached goal would be written again if the year changes under the cursor.
       if (field.value !== before) update((s) => writeGoal(s, place, field.value, today(), () => crypto.randomUUID()));
       field.value = goalAt(getState(), place, today())?.text ?? '';
       fit(field);

@@ -1,0 +1,38 @@
+/* Coming up: the days until a plan, written on the foggy window of a train. The window is drawn in home/train.ts. */
+.train { position: relative; height: 100%; background: linear-gradient(#1f1f48, #2b2f6e 34%, #41397c 67%, #5a4585); }
+.train canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.train-head { position: absolute; inset: 12px 16px auto; height: 32px; display: flex; align-items: center; gap: 10px; white-space: nowrap; pointer-events: none; }
+.train h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #fff; font: 400 25px/32px 'Instrument Serif', Georgia, serif; }
+.train-head .panel-icon { background: rgb(255 255 255 / 0.1); color: #dcd7f8; pointer-events: auto; }
+.train-head .panel-icon:is(:hover, .is-open) { background: rgb(255 255 255 / 0.2); color: #fff; }
+
+.train-foot { position: absolute; inset: auto 14px 12px; display: grid; justify-items: center; text-align: center; pointer-events: none; }
+.train-what { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font: 400 clamp(20px, 8.6cqmin, 42px)/1.2 'Instrument Serif', Georgia, serif; }
+.train-what.is-long { font-size: clamp(18px, 7cqmin, 34px); }
+.train-when { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d6d1f5; font-size: clamp(12.5px, 4.2cqmin, 16px); }
+
+.train-none, .train-btn { display: none; }
+.is-none .train-none { position: absolute; top: var(--middle); left: 0; right: 0; translate: 0 -50%; display: block; text-align: center; color: #fff; font: 400 clamp(20px, 8.6cqmin, 42px)/1.2 'Instrument Serif', Georgia, serif; text-shadow: 0 1px 10px rgb(20 24 60 / 0.7); pointer-events: none; }
+.is-none :is(.train-what, .train-when) { display: none; }
+.is-none .train-btn { display: block; }
+.train-btn { min-height: 36px; padding: 0 18px; border-radius: 18px; background: #f2c25a; color: #2f2519; font-size: 13px; font-weight: 600; pointer-events: auto; transition: background 0.15s; }
+.train-btn:hover { background: #f8d27c; }
+
+.train-plans h3 { margin-bottom: 8px; font: 600 14px/1.4 var(--ui); }
+.train-plans ul { max-height: 264px; margin: 0 -8px 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.train-plan { width: 100%; display: grid; gap: 1px; padding: 7px 8px 7px 28px; position: relative; border-radius: var(--radius-s); text-align: start; transition: background 0.15s; }
+.train-plan:hover { background: var(--edge); }
+.train-plan:focus-visible { outline-offset: -2px; }
+.train-plan::before { content: ''; position: absolute; left: 8px; top: 11px; width: 12px; height: 12px; border: 1.5px solid var(--muted); border-radius: 50%; }
+.train-plan[aria-pressed='true']::before { border: 4px solid #f2c25a; }
+.train-plan span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.train-plans .home-btn { background: var(--edge); }
+.train-plans .home-btn:hover { background: color-mix(in srgb, var(--edge) 80%, var(--text)); }
+.train-plan-when { color: var(--muted); font-size: 12.5px; }
+
+@container (max-width: 270px) or (max-height: 270px) {
+  .train-head { inset: 8px 12px auto; height: 28px; }
+  .train h2 { font-size: 21px; line-height: 28px; }
+  .train-foot { inset: auto 10px 8px; }
+  .train-btn { min-height: 32px; }
+}

@@ -23,7 +23,7 @@ export const SYMBOLS = `
   <svg class="good-symbols" aria-hidden="true"><defs>
     <g id="good-star"><path d="M${outline}z"/>${FACETS}</g>
     <g id="good-glass">
-      <path d="M-16-60C-16-55-25-54-25-46V-8Q-25 0-17 0H17Q25 0 25-8V-46C25-54 16-55 16-60z" fill="#cfe6f5" fill-opacity="0.1" stroke="#cfe6f5" stroke-opacity="0.65" stroke-width="0.9"/>
+      <path d="M-16-60C-16-55-25-54-25-46V-8Q-25 0-17 0H17Q25 0 25-8V-46C25-54 16-55 16-60z" style="fill:var(--jar, #cfe6f5);stroke:var(--jar, #cfe6f5)" fill-opacity="0.1" stroke-opacity="0.65" stroke-width="0.9"/>
       <path d="M-20.5-43V-14" stroke="#fff" stroke-opacity="0.5" stroke-width="1.8" stroke-linecap="round"/>
       <path d="M-15-69H15L14-61H-14z" fill="#c4976a"/><rect x="-17.5" y="-62.5" width="35" height="3.4" rx="1.7" fill="#8fa9bb"/>
     </g>
@@ -52,9 +52,9 @@ export const WINDOW = `
     <circle cx="150" cy="150" r="136" fill="#5d4237"/>
     <g clip-path="url(#good-pane)">
       <path d="M0 0H300V290H0z" fill="url(#good-night)"/>
-      <circle cx="68" cy="112" r="15" fill="#f5ecd2"/>
+      <circle class="good-moon" cx="68" cy="112" r="15" fill="#f5ecd2"/>
       <path class="good-hill" d="M0 214Q80 176 160 204T300 196V290H0z" opacity="0.45"/><path class="good-hill" d="M0 236Q90 206 170 226T300 222V290H0z" opacity="0.8"/>
-      <path d="M50 164h0M88 62h0M118 42h0M206 48h0M240 92h0M256 150h0M226 128h0" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity="0.8"/>
+      <path class="good-stars" d="M50 164h0M88 62h0M118 42h0M206 48h0M240 92h0M256 150h0M226 128h0" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity="0.8"/>
     </g>
     <circle cx="150" cy="170" r="150" fill="url(#good-glow)"/>
   </svg>`;

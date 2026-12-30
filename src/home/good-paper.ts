@@ -23,6 +23,8 @@ export interface PaperView {
   /** Takes a star out of `spot`, and opens it. */
   read(thing: GoodThing, spot: () => DOMRect | undefined, more: boolean): void;
   write(): void;
+  /** After midnight, so a paper being written shows the day it will be saved under. */
+  newDay(): void;
   destroy(): void;
 }
 
@@ -317,6 +319,9 @@ export function createPaper(on: PaperEvents): PaperView {
       actions.querySelector<HTMLElement>('[data-do="back"]')!.focus({ preventScroll: true });
     },
     write,
+    newDay() {
+      if (view.open && !reading) sheet.querySelector('.paper-date')!.textContent = goodDate(today(), today());
+    },
     destroy() {
       tidy();
       close();

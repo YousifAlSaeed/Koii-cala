@@ -4,6 +4,8 @@ export type DateKey = string;
 export type WindowLayer = 'normal' | 'pinned' | 'top';
 export type PondQuality = 'eco' | 'balanced' | 'high';
 
+export type Theme = 'dark' | 'light';
+
 export interface Settings {
   /** What the greeting calls the user. Empty means their username on this computer. */
   name: string;
@@ -18,6 +20,8 @@ export interface Settings {
   /** Small desktop widget layout. Independent of windowLayer. */
   compact: boolean;
   quality: PondQuality;
+  /** The night blue the app began with, or the light blue of pond water. */
+  theme: Theme;
   waterReminders: boolean;
   /** Waking hours used to judge whether the day's water is on pace, 0-23. */
   dayStartHour: number;
@@ -122,6 +126,8 @@ export interface AppState {
   goals: Goal[];
   /** In the order they were pinned up. */
   pictures: Picture[];
+  /** The id of the plan the user chose to count down to. Without one, or once its day has passed, it is the next plan. */
+  countTo?: string;
 }
 
 /** Everything the pond renderer needs to know. Derived in core/progression.ts. */

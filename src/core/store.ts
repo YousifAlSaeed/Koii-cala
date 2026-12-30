@@ -15,6 +15,7 @@ export function defaultState(): AppState {
       windowLayer: 'normal',
       compact: false,
       quality: 'balanced',
+      theme: 'dark',
       waterReminders: true,
       dayStartHour: 9,
       dayEndHour: 22,
@@ -111,11 +112,19 @@ export function subscribe(fn: Listener): () => void {
 
 function notify() {
   // One may remove another, as when a setting changes the page.
-  for (const fn of [...listeners]) if (listeners.has(fn)) fn(state);
+  for (const fn of [...listeners]) {
+    if (!listeners.has(fn)) continue;
+    try {
+      fn(state);
+    } catch (err) {
+      // One square that can't be drawn must not leave the others on yesterday.
+      console.error('Could not show a change', err);
+    }
+  }
 }
 
 let day = today();
-/** Cheap day-rollover check. Shell calls this every 30 s and whenever the app is shown. */
+/** Cheap day-rollover check. The shell calls this at midnight, every 30 s, and whenever the app is shown or used. */
 export function checkDayRollover(): void {
   const now = today();
   if (now !== day) {

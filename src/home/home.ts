@@ -2,10 +2,10 @@ import { today } from '../core/dates';
 import { platform } from '../core/platform';
 import { getPondLook, getProgress } from '../core/progression';
 import { getState, subscribe } from '../core/store';
-import type { Mount } from '../core/types';
 import { createPond } from '../pond/pond';
 import { mountBreathe } from './breathe';
 import { mountConsistency } from './consistency';
+import { mountCountdown } from './countdown';
 import { mountForest } from './forest';
 import { mountGoals } from './goals';
 import { mountGood } from './good';
@@ -24,7 +24,7 @@ platform.onVisibility((v) => {
   onVisible?.(v);
 });
 
-export const mountHome: Mount = (root) => {
+export const mountHome = (root: HTMLElement, openCalendar: () => void) => {
   root.innerHTML = `
     <div class="home">
       <div class="home-scroll">
@@ -40,25 +40,27 @@ export const mountHome: Mount = (root) => {
           <section class="panel breathe-panel" aria-label="Breathe"></section>
           <section class="panel good-panel" aria-label="Good things"></section>
           <section class="panel consistency-panel" aria-label="Consistency"></section>
-          <!-- Three equal squares. The last one is still empty. -->
+          <!-- Three equal squares. -->
           <div class="trio">
             <section class="panel" aria-label="Goals"></section>
             <section class="panel" aria-label="Vision board"></section>
-            <section class="panel"></section>
+            <section class="panel" aria-label="Coming up"></section>
           </div>
         </div>
       </div>
     </div>`;
-  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, forestEl, breatheEl, goodEl, consistencyEl, goalsEl, visionEl] = root.querySelectorAll<HTMLElement>('.panel');
+  const [pondEl, hobbiesEl, libraryEl, waterEl, sleepEl, forestEl, breatheEl, goodEl, consistencyEl, goalsEl, visionEl, countdownEl] = root.querySelectorAll<HTMLElement>('.panel');
 
   const look = () => getPondLook(getProgress(getState(), today()));
   const pond = createPond(pondEl, look(), getState().settings.quality);
   const forest = mountForest(forestEl);
-  // The open library covers both ponds, and a paper dims them, so they can rest.
+  const countdown = mountCountdown(countdownEl, openCalendar);
+  // The open library covers both ponds, and a paper dims them, so they can rest. So can the train.
   const covers = new Set<string>();
   const run = () => {
     pond.setRunning(visible && !covers.size);
     forest.setRunning(visible && !covers.size);
+    countdown.setRunning(visible && !covers.size);
   };
   const cover = (by: string) => (open: boolean) => {
     if (open) covers.add(by);
@@ -89,6 +91,7 @@ export const mountHome: Mount = (root) => {
     onVisible = undefined;
     pond.destroy();
     forest.destroy();
+    countdown.destroy();
     off.forEach((fn) => fn());
     root.replaceChildren();
   };

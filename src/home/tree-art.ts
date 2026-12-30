@@ -182,9 +182,9 @@ const SKY = `
     <clipPath id="forest-pond"><rect x="${LEFT}" y="${WATER_TOP}" width="${WIDE}" height="${BOTTOM + MORE_WATER - WATER_TOP}"/></clipPath>
   </defs>
   <rect x="${LEFT}" y="${VIEW.y - MORE_SKY}" width="${WIDE}" height="${WATER_TOP - VIEW.y + MORE_SKY + 2}" fill="url(#forest-sky)"/>
-  <g fill="#fff" opacity="0.6">${STARS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1"/>`).join('')}</g>
-  <circle cx="238" cy="42" r="15" fill="#f4ead2"/>
-  <path d="M60 158Q104 126 146 146Q194 116 282 142Q344 122 404 142T490 146V160H60Z" fill="#2f4d69"/>
+  <g class="tree-stars" fill="#fff" opacity="0.6">${STARS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1"/>`).join('')}</g>
+  <circle class="tree-moon" cx="238" cy="42" r="15" fill="#f4ead2"/>
+  <path d="M60 158Q104 126 146 146Q194 116 282 142Q344 122 404 142T490 146V160H60Z" class="tree-hills" fill="#2f4d69"/>
   <path d="M198 159Q229 133 260 159" fill="none" stroke="#b5483f" stroke-width="4"/>
   <rect x="${LEFT}" y="${WATER_TOP}" width="${WIDE}" height="${BOTTOM + MORE_WATER - WATER_TOP}" fill="url(#forest-water)"/>`;
 

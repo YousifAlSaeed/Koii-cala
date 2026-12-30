@@ -1,4 +1,10 @@
 {
+  "0.1.9": [
+    "Light mode: the whole app in the light blue of pond water. Choose it in Settings, under Look. Dark stays the usual one.",
+    "Coming up: the days until your next plan, written on the foggy window of a train. The view changes as the day gets closer. Wipe the fog to look outside.",
+    "The greeting over the pond is easy to read at every time of day.",
+    "At midnight, hobbies, water and the calendar move on to the new day at once, also while the app is in the background."
+  ],
   "0.1.8": [
     "Goals: write up to three goals for the year on a paper note. Tick one off, and a red line goes through it.",
     "Vision board: pin up to nine of your own pictures, each with a caption. Click one to see it large."

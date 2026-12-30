@@ -1,0 +1,144 @@
+/* The light look: the light blue of pond water. Everything here is on top of the dark styles in the other files,
+   and only while the page has the class "light". The pond itself keeps the light of the hour. */
+:root.light {
+  color-scheme: light;
+  --ground: #b5d6e4;
+  --surface: #ddeff5;
+  --raised: #c6e1eb;
+  --edge: #74a6bc;
+  --text: #143642;
+  --muted: #2b4d5b;
+  --lily: #56802a;
+  --lily-ink: #fff;
+  --water: #1a668d;
+  --hi: #a83f1c;
+  --danger: #a02a23;
+  --main-hover: #0a222b;
+  /* Only here. */
+  --deep: #427f98;
+  --field: #f1f9fc;
+  --glass: rgb(255 255 255 / 0.55);
+  --day: linear-gradient(var(--surface), var(--ground) 60%, #98c1d2);
+}
+.light .panel { box-shadow: 0 3px 10px rgb(66 127 152 / 0.45), 0 1px 3px rgb(66 127 152 / 0.4); }
+.light :is(.panel-popup, .updates, .lib-tag) { box-shadow: 0 12px 34px rgb(20 70 90 / 0.4); }
+
+/* ---------- Calendar and settings ---------- */
+.light :is(.cal, .set-page) :is(input:not([type='checkbox'], [type='radio']), select, textarea),
+.light .hob input[type='text'], .light .lib-card label input:not([type='radio']) { border-color: var(--deep); background-color: var(--field); }
+.light :is(.cal, .set-page) select:not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%232b4d5b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+.light .cal-day[aria-current] .cal-num { color: #fff; }
+.light .cal-titles li { border-color: var(--deep); }
+.light .cal-titles .cal-more { border-color: transparent; }
+
+/* ---------- Pond ---------- */
+/* Over the pond the words stay as they are in the dark look. */
+.light .stat:focus-visible { outline-color: #fff; }
+
+/* ---------- Hobbies and water ---------- */
+.light .tint-0 { --tint: #e47c9a; }
+.light .tint-1 { --tint: #dfa233; }
+.light .tint-2 { --tint: #45ab83; }
+.light .tint-3 { --tint: #8d7ce0; }
+.light .tint-4 { --tint: #4790de; }
+.light .tint-5 { --tint: #e2694c; }
+.light .hob-toggle { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 3px 8px rgb(66 127 152 / 0.35); background: linear-gradient(170deg, #eef8fb, var(--raised)); }
+.light .hob-toggle[aria-pressed='true'] { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 3px 14px color-mix(in srgb, var(--tint) 55%, transparent); }
+.light .hob-edit:hover { background: var(--glass); }
+.light .glass { --water: #4aa0cb; }
+.light .glass-shadow { fill: var(--edge); }
+.light #glass-shine stop { stop-color: #fff; }
+.light .glass-glint { stroke: #fff; stroke-opacity: 0.8; }
+
+/* ---------- Sleep, breathe and consistency: by day ---------- */
+.light :is(.sleep, .breathe) { --night-soft: var(--muted); background: var(--day); }
+.light :is(.sleep, .breathe, .con, .good, .vis, .train) h2 { color: var(--text); }
+.light .night-stars { display: none; }
+.light :is(.sleep-head, .train-head) .panel-icon { background: var(--glass); color: var(--text); }
+.light :is(.sleep-head, .train-head) .panel-icon:is(:hover, .is-open) { background: rgb(255 255 255 / 0.85); color: var(--text); }
+.light .sleep-track { stroke: rgb(255 255 255 / 0.85); }
+.light #sleep-arc-fill stop:first-child { stop-color: #3f8db4; }
+.light #sleep-arc-fill stop:last-child { stop-color: #f0b85c; }
+.light .sleep-dot { fill: var(--deep); }
+.light .sleep-goal { fill: #c77a12; }
+.light .sleep-hours { fill: var(--text); }
+.light #sleep-moon-fill stop:last-child { stop-color: #b7d3e4; }
+.light .sleep-moon > :nth-child(-n + 2) { fill: var(--deep); }
+.light .sleep-moon > :last-child { fill: #7da5bd; }
+.light .sleep-dial:focus-visible .sleep-moon > :nth-child(2) { fill: none; stroke: var(--text); }
+.light .sleep-week i { background: var(--glass); }
+.light .sleep-week button:disabled:hover i { background: var(--glass); }
+.light .sleep-week button:hover:enabled i { background: rgb(255 255 255 / 0.85); }
+.light .sleep-week i::before { background: linear-gradient(#f2c25a, #4a9cc4); }
+.light .sleep-week :is(.is-today, [aria-pressed='true']) { color: var(--text); }
+.light .sleep-week [aria-pressed='true'] i { outline-color: var(--deep); }
+
+.light .breathe-go { color: var(--text); }
+.light .breathe-flower i { background: #5f9fe0; opacity: 0.2; mix-blend-mode: multiply; }
+.light .breathe-flower i:nth-child(4n + 2) { background: #4fb3b8; }
+.light .breathe-flower i:nth-child(4n + 3) { background: #3f9ace; }
+.light .breathe-flower i:nth-child(4n) { background: #7fb0e6; }
+.light .breathe-minutes button { background: var(--glass); color: var(--text); }
+.light .breathe-minutes button:hover { background: rgb(255 255 255 / 0.85); }
+.light .breathe-minutes [aria-pressed='true'], .light .breathe-minutes [aria-pressed='true']:hover { background: var(--text); color: #fff; }
+
+.light .con { --text: #143642; --muted: #234552; --edge: var(--deep); background: url('./lanterns/hills-day.svg') bottom / 100% 48px no-repeat, linear-gradient(var(--surface), #bfdde8 60%, #f0dfc4 96%); }
+.light .con-sky::before { display: none; }
+/* On a light sky more is not brighter but deeper. */
+.light .con i[data-level='0']::after { background-image: url('./lanterns/day-0.svg'); }
+.light .con i[data-level='1']::after { background-image: url('./lanterns/day-1.svg'); }
+.light .con i[data-level='2']::after { background-image: url('./lanterns/day-2.svg'); }
+.light .con i[data-level='3']::after { background-image: url('./lanterns/day-3.svg'); }
+.light .con i[data-level='4']::after { background-image: url('./lanterns/day-4.svg'); }
+.light .con-days :is(.is-today, .is-at) { outline-color: var(--text); }
+
+/* ---------- Library ---------- */
+.light .lib-shelf::after { background: linear-gradient(#d3eaf3 0 2px, #5f97af 3px, var(--deep)); box-shadow: 0 5px 10px rgb(66 127 152 / 0.45); }
+.light .lib-page { background: radial-gradient(70% 80% at 78% 0, #f1f9fc, transparent), linear-gradient(var(--surface), var(--ground)); }
+.light .lib-frame { background: var(--deep); box-shadow: 0 5px 12px rgb(66 127 152 / 0.5); }
+.light .lib-frame:hover { background: #326b83; }
+.light .lib-frame > span { background: var(--field); }
+.light .lib-ring-rest { stroke: var(--raised); }
+
+/* ---------- Forest: the same place by day ---------- */
+.light #forest-sky stop:nth-child(1) { stop-color: #5aa5cb; }
+.light #forest-sky stop:nth-child(2) { stop-color: #6fb3d4; }
+.light #forest-sky stop:nth-child(3) { stop-color: #86c1dc; }
+.light #forest-sky stop:nth-child(4) { stop-color: #a8d5e6; }
+.light #forest-sky stop:nth-child(5) { stop-color: #dff0f2; }
+.light #forest-water stop:first-child { stop-color: #86c5d3; }
+.light #forest-water stop:last-child { stop-color: #37839a; }
+.light .tree-stars { display: none; }
+.light .tree-moon { fill: #fff3c9; }
+.light .tree-hills { fill: #83b3bd; }
+.light .tree-badge[data-badge='streak'] svg { color: #b8446b; }
+.light .tree-badge[data-badge='freeze'] svg { color: #1f7199; }
+.light .tree-badge circle { stroke: rgb(20 54 66 / 0.18); }
+.light .tree-badge .tree-ring { stroke: var(--lily); }
+
+/* ---------- Good things ---------- */
+.light #good-night stop:nth-child(1) { stop-color: #7fbcd8; }
+.light #good-night stop:nth-child(2) { stop-color: #b9deea; }
+.light #good-night stop:nth-child(3) { stop-color: #f5e6c8; }
+.light .good-stars { display: none; }
+.light .good-moon { fill: #fff3c9; }
+.light .good { --jar: #1f5a73; }
+
+/* A paper or a picture lies over the page, and that still gets darker, only not as dark. */
+.light .paper-view { background: rgb(24 66 82 / 0.78); }
+.light .paper-problem { color: #ffd3cd; }
+
+/* ---------- Goals, vision board and coming up ---------- */
+.light :is(.goals, .vis, .train) { background: var(--day); }
+.light .goals h2 { color: #2f2a33; }
+.light .goals-note { box-shadow: 0 7px 16px rgb(40 90 112 / 0.5); }
+.light .vis-photo { box-shadow: 0 5px 13px rgb(40 90 112 / 0.5); }
+.light .vis-photo:hover { box-shadow: 0 11px 22px rgb(40 90 112 / 0.55); }
+.light .is-empty .vis-empty { color: var(--text); }
+.light .vis-blanks i { border-color: var(--deep); background: rgb(255 255 255 / 0.35); }
+.light .vis-says { background: var(--text); color: #fff; }
+.light .train-what { color: var(--text); }
+.light .train-when { color: var(--muted); }
+.light .train-plan[aria-pressed='true']::before { border-color: var(--text); }

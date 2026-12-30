@@ -127,7 +127,7 @@ tall=$(((h - 48) * 4 / 10))
 half=$(((w - 92 - unit - 24) / 2))
 breathe=$((unit * 87 / 100))
 [ "$breathe" -ge 260 ] || breathe=260
-# The last row: three squares, with the goals and the vision board.
+# The last row: three squares, with the goals, the vision board and the countdown.
 third=$(((w - 116) / 3))
 trio=$third
 [ "$trio" -le $((h - 48)) ] || trio=$((h - 48))
@@ -140,6 +140,14 @@ if [ "$(uname)" != Darwin ]; then
   sleep 1
   picture 8-goal-typed
 fi
+# The train stands at the station of today's plan. Then the third choice, the trip: through the tunnel, back to the city.
+click $((x + w - 44)) $((top + 28))
+sleep 1
+picture 8-plans
+click $((x + w - 170)) $((top + 226))
+for i in 1 2 3 4; do picture "8-train-$i"; done
+sleep 5
+picture 8-train-far
 click $((board + third / 4)) $((top + 50 + (trio - 64) / 2))
 sleep 2
 picture 8-picture
@@ -192,3 +200,19 @@ if [ "$(uname)" != Darwin ]; then
   sleep 2
   lower_half 10-tall
 fi
+# The light look: Settings at the bottom left, then Light, the second choice of Look.
+read -r x y w h < <(bounds)
+click $((x + 38)) $((y + h - 40))
+sleep 1
+page=$((w - 92))
+[ "$page" -le 680 ] || page=680
+click $((x + 80 + (w - 92 - page) / 2 + 32 + 60)) $((y + 424))
+sleep 1
+picture 13-light-settings
+click $((x + 38)) $((y + 109))
+sleep 1
+picture 13-light-calendar
+click $((x + 38)) $((y + 66))
+sleep 3
+picture 13-light
+lower_half 13-light-lower-half

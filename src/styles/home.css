@@ -14,9 +14,10 @@
 .greeting {
   position: absolute; top: 12px; left: 12px; max-width: calc(100% - 300px); padding: 0 4px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: #fff; font: 700 21px/34px var(--display);
+  color: #fff; font: 700 21px/34px var(--display); text-shadow: 0 1px 3px rgb(6 26 34 / 0.9), 0 0 6px rgb(6 26 34 / 0.7);
+  /* The pond gets darker around the words, without an edge, or the blossoms and the bright water of the day make them hard to read. */
+  border-radius: 17px; background: rgb(8 32 42 / 0.55); box-shadow: 0 0 26px 20px rgb(8 32 42 / 0.55);
 }
-.greeting.is-day { color: #10222b; }
 .stats { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; }
 .stat {
   position: relative; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px 0 11px; border-radius: 17px;
@@ -151,7 +152,7 @@
 .hob-add-row { display: flex; gap: 8px; }
 .hob-add input { flex: 1; }
 .hob-add .home-btn { min-height: 36px; background: var(--text); color: var(--ground); font-weight: 600; }
-.hob-add .home-btn:hover { background: #fff; }
+.hob-add .home-btn:hover { background: var(--main-hover); }
 .hob-add-error { color: var(--danger); font-size: 13px; }
 .hob-add-error:not(:empty) { margin-top: 8px; }
 .hob-notice { display: flex; align-items: center; gap: 10px; font-size: 13px; }

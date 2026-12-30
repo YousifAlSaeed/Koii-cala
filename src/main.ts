@@ -12,15 +12,18 @@ import './styles/good.css';
 import './styles/consistency.css';
 import './styles/goals.css';
 import './styles/vision.css';
+import './styles/train.css';
 import './styles/library.css';
 import './styles/calendar.css';
 import './styles/settings.css';
 import './styles/updates.css';
+import './styles/light.css';
 import { mountCalendar } from './calendar/calendar';
 import { os, platform } from './core/platform';
+import { untilTomorrow } from './core/dates';
 import { checkReminders } from './core/reminders';
 import { checkDayRollover, getState, loadState, subscribe, updateSettings } from './core/store';
-import type { Mount } from './core/types';
+import type { Mount, Theme } from './core/types';
 import { keepYears } from './home/good-pdf';
 import { mountHome } from './home/home';
 import { mountSettings } from './settings/settings';
@@ -31,7 +34,7 @@ type ViewId = 'home' | 'calendar' | 'settings';
 const views: Record<ViewId, { label: string; icon: string; mount: Mount }> = {
   home: {
     label: 'Pond',
-    mount: mountHome,
+    mount: (root) => mountHome(root, () => show('calendar')),
     icon: '<path d="M3 12c3-5 8-6 12-3l5-4c-1 3-1 5 0 8l-5-2c-4 5-9 4-12 1Z"/><circle cx="7.6" cy="11.2" r=".6" fill="currentColor"/>',
   },
   calendar: {
@@ -122,6 +125,15 @@ async function initAutostart() {
   localStorage.setItem('autostart-set', '1');
 }
 
+let shownTheme: Theme | undefined;
+function applyTheme() {
+  const { theme } = getState().settings;
+  if (theme === shownTheme) return;
+  shownTheme = theme;
+  document.documentElement.classList.toggle('light', theme === 'light');
+  platform.setTheme(theme).catch((err) => console.error('Could not color the window', err)); // the page itself has its colors
+}
+
 let applied = '';
 function applyWindowSettings() {
   const { windowLayer, compact } = getState().settings;
@@ -140,8 +152,14 @@ function applyWindowSettings() {
   void platform.applyWindow(windowLayer, compact);
 }
 
+const TICK = 30_000;
+let midnight: ReturnType<typeof setTimeout> | undefined;
 function tick() {
   checkDayRollover();
+  // On the stroke of midnight, not up to half a minute later. Never set far ahead, since a sleeping computer stops the wait.
+  clearTimeout(midnight);
+  const left = untilTomorrow();
+  if (left <= TICK) midnight = setTimeout(tick, left);
   checkReminders(new Date());
   void keepYears();
 }
@@ -161,12 +179,17 @@ async function start() {
   }
   // The widget's way back to the full window is in the title bar.
   if (hyprland && getState().settings.compact) updateSettings({ compact: false });
+  applyTheme();
+  subscribe(applyTheme);
   renderShell();
   show('home');
   applyWindowSettings();
   subscribe(applyWindowSettings);
   platform.onVisibility((v) => v && tick());
-  setInterval(tick, 30_000);
+  setInterval(tick, TICK);
+  // Hidden pages and sleeping computers can hold the ticks back. Nobody should ever see or press yesterday's buttons.
+  for (const used of ['focus', 'pointerdown', 'keydown']) addEventListener(used, checkDayRollover, true);
+  document.addEventListener('visibilitychange', checkDayRollover);
   tick();
   if (!getState().settings.compact) announceVersion();
   initAutostart().catch((err) => console.error('Could not set up opening at sign-in', err));

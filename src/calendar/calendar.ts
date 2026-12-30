@@ -173,8 +173,20 @@ export const mountCalendar: Mount = (root) => {
   sizes.observe(grid);
 
   render();
+  let now = today();
   const off = subscribe(() => {
-    render();
+    const was = now;
+    now = today();
+    // Someone looking at today still is after midnight. A plan being written keeps its day.
+    const follows = was !== now && selected === was && !side.isWriting();
+    if (follows) {
+      const focused = document.activeElement === cellOf(was);
+      if (sameMonth(was, month)) month = monthStart(now);
+      selected = now;
+      side.select(now);
+      render();
+      if (focused) cellOf(now)?.focus();
+    } else render();
     side.refresh();
   });
 

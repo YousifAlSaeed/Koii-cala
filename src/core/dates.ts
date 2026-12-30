@@ -14,6 +14,9 @@ export function fromKey(key: DateKey): Date {
 
 export const today = (): DateKey => toKey(new Date());
 
+/** Milliseconds until the next local midnight. */
+export const untilTomorrow = (now = new Date()): number => fromKey(addDays(toKey(now), 1)).getTime() - now.getTime();
+
 /** DST-safe day arithmetic. */
 export function addDays(key: DateKey, days: number): DateKey {
   const d = fromKey(key);

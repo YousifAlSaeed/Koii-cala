@@ -206,7 +206,10 @@ export function mountGood(root: HTMLElement, onOpen: (open: boolean) => void): (
   });
 
   render();
-  const off = subscribe(render);
+  const off = subscribe(() => {
+    render();
+    paper.newDay();
+  });
   return () => {
     off();
     clearTimeout(noticeTimer);

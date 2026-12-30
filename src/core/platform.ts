@@ -3,7 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import * as autostart from '@tauri-apps/plugin-autostart';
 import { sendNotification } from '@tauri-apps/plugin-notification';
-import type { WindowLayer } from './types';
+import type { Theme, WindowLayer } from './types';
 
 /** What the user picked in the tray menu. Exactly one field is set. */
 export interface TrayChoice {
@@ -25,6 +25,8 @@ export interface Platform {
   /** Hides to the tray. */
   close(): void;
   applyWindow(layer: WindowLayer, compact: boolean): Promise<void>;
+  /** For what the system draws itself, such as the open list of a menu and the edge of a window that is being made bigger. */
+  setTheme(theme: Theme): Promise<void>;
   setAutostart(on: boolean): Promise<void>;
   /** Hyprland places and sizes the window itself, so there the title bar and the window choices go. */
   onHyprland(): Promise<boolean>;
@@ -82,6 +84,7 @@ const browser: Platform = {
   toggleMaximize() {},
   close() {},
   applyWindow: async () => {},
+  setTheme: async () => {},
   setAutostart: async () => {},
   getAutostart: async () => false,
   // Add ?hyprland to the address to see the page without its title bar.
@@ -141,6 +144,7 @@ const desktop: Platform = {
   toggleMaximize: () => void getCurrentWindow().toggleMaximize(),
   close: () => void invoke('hide_window'),
   applyWindow: (layer, compact) => invoke('apply_window', { layer, compact }),
+  setTheme: (theme) => invoke('set_theme', { light: theme === 'light' }),
   setAutostart: (on) => (on ? autostart.enable() : autostart.disable()),
   getAutostart: async () => (await autostart.isEnabled()) && !(await invoke<boolean>('autostart_blocked')),
   onHyprland: () => invoke('on_hyprland'),

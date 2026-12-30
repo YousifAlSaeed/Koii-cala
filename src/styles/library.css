@@ -182,7 +182,7 @@
 .lib-actions .home-btn { flex: 1; min-height: 36px; background: var(--edge); }
 .lib-actions .home-btn:hover { background: color-mix(in srgb, var(--edge) 80%, var(--text)); }
 .lib-actions .lib-main { background: var(--text); color: var(--ground); font-weight: 600; }
-.lib-actions .lib-main:hover { background: #fff; }
+.lib-actions .lib-main:hover { background: var(--main-hover); }
 .lib-foot { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--edge); font-size: 13px; }
 .lib-foot button { padding: 4px 6px; border-radius: 6px; color: var(--muted); }
 .lib-foot button:hover { color: var(--text); }
